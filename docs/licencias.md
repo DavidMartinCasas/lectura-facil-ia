@@ -21,8 +21,19 @@ node .github/scripts/check-licenses.mjs npm --markdown
 
 - **Permitidas:** MIT, MIT-0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Unlicense, CC0-1.0, BlueOak-1.0.0,
   Zlib, PostgreSQL y OFL-1.1 (fuentes).
-- **Solo en desarrollo** (no se distribuyen con la aplicación): MPL-2.0 (copyleft por fichero; solo obliga a quien
-  modifica esos ficheros) y CC-BY-4.0 (los datos de navegadores de `caniuse-lite`, que usa la compilación).
+- **Ninguna licencia copyleft se acepta de forma general**, tampoco en desarrollo. Las únicas excepciones son
+  **nominativas**: paquetes de desarrollo que el proyecto ya usa, que no se distribuyen con la aplicación y que no se
+  pueden quitar sin perder una función. Cada una fija el nombre del paquete y su licencia exacta, así que otro paquete
+  con esa licencia, o uno de estos con una licencia distinta, hace fallar la CI:
+
+  | Paquete | Licencia | Por qué está |
+  |---|---|---|
+  | `axe-core` | MPL-2.0 | Motor de los tests de accesibilidad (Playwright). Solo se ejecuta en los tests |
+  | `lightningcss` y sus binarios por plataforma | MPL-2.0 | Minificador de CSS de Vite, que trae `@angular/build`. Solo en la compilación |
+  | `caniuse-lite` | CC-BY-4.0 | Datos de compatibilidad de navegadores de browserslist (vía `@angular/build`). Licencia de datos, no copyleft |
+
+  MPL-2.0 es copyleft **por fichero**: solo obliga a publicar los cambios a esos mismos ficheros, y nada de ellos llega
+  a lo que se distribuye. **Añadir una excepción exige aprobación explícita** de la persona mantenedora en la PR.
 - Un paquete que no declara una licencia SPDX se revisa a mano y se anota en el script, **con su versión exacta** y el
   enlace a su licencia (hoy, solo `NetArchTest.Rules` 1.3.2, MIT): si Dependabot lo actualiza, la CI falla hasta que
   alguien revise la licencia de la versión nueva.

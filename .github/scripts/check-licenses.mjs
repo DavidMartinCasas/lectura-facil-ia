@@ -6,22 +6,31 @@
 //   node .github/scripts/check-licenses.mjs nuget              # tras dotnet restore
 //   node .github/scripts/check-licenses.mjs npm                # lee src/LecturaFacil.Web/package-lock.json
 //   node .github/scripts/check-licenses.mjs nuget --markdown   # además, imprime la lista en Markdown
-//   node .github/scripts/check-licenses.mjs self-test          # casos de prueba de las expresiones SPDX
+//   node .github/scripts/check-licenses.mjs self-test          # casos de prueba de licencias y excepciones
 //
 // Producción = src/ y evals/ (evals no se distribuye, pero se trata con el mismo rigor) y dependencias npm sin "dev".
 // Desarrollo = tests/ y devDependencies.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Permisivas y compatibles con Apache 2.0 (AGENTS.md, secciones 1 y 2; detalle en docs/licencias.md). OFL-1.1: fuentes, que se pueden empaquetar con
-// cualquier software. PostgreSQL: licencia de tipo MIT/BSD de Npgsql.
+// Permisivas y compatibles con Apache 2.0 (AGENTS.md, secciones 1 y 2; detalle en docs/licencias.md). OFL-1.1:
+// fuentes, que se pueden empaquetar con cualquier software. PostgreSQL: licencia de tipo MIT/BSD de Npgsql.
+// Ninguna licencia copyleft se acepta de forma general, ni siquiera en desarrollo.
 const ALLOWED = new Set([
   'MIT', 'MIT-0', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Unlicense', 'CC0-1.0',
   'BlueOak-1.0.0', 'Zlib', 'PostgreSQL', 'OFL-1.1',
 ]);
-// Solo en desarrollo (no se distribuyen con la aplicación): MPL-2.0 es copyleft por fichero y solo obliga a quien
-// modifica esos ficheros; CC-BY-4.0 son los datos de caniuse-lite que usa la compilación.
-const ALLOWED_IN_DEVELOPMENT = new Set(['MPL-2.0', 'CC-BY-4.0']);
+// Excepciones nominativas, solo para paquetes de desarrollo que ya usa el proyecto y no se distribuyen con la
+// aplicación. Cada una fija el paquete y su licencia exacta: otro paquete con esa licencia, o este paquete con una
+// licencia distinta, hace fallar la CI. Añadir una entrada exige aprobación explícita (ver docs/licencias.md).
+const DEVELOPMENT_EXCEPTIONS = [
+  // Motor de los tests de accesibilidad (Playwright). Solo se ejecuta en los tests.
+  { name: /^axe-core$/, license: 'MPL-2.0' },
+  // Minificador de CSS de Vite, que trae @angular/build, con sus binarios por plataforma. Solo en la compilación.
+  { name: /^lightningcss(-[a-z0-9-]+)?$/, license: 'MPL-2.0' },
+  // Datos de compatibilidad de navegadores de browserslist (vía @angular/build). Licencia de datos, no copyleft.
+  { name: /^caniuse-lite$/, license: 'CC-BY-4.0' },
+];
 
 // Paquetes NuGet que no declaran una expresión SPDX en su .nuspec (solo una URL o un fichero). Cada entrada se ha
 // comprobado a mano en el repositorio del paquete para esa versión exacta: una versión nueva sale como "desconocida"
@@ -46,10 +55,10 @@ const WEB_LOCKFILE = 'src/LecturaFacil.Web/package-lock.json';
 
 // Evalúa una expresión SPDX respetando los paréntesis: OR (basta una alternativa permitida) tiene menos precedencia
 // que AND (todas deben estarlo). Falla cerrado: WITH, operadores en minúsculas o una expresión mal formada se rechazan.
-function isAllowed(expression, development) {
+function isAllowed(expression) {
   const tokens = expression.match(/\(|\)|[^\s()]+/g) ?? [];
   let position = 0;
-  const accepts = license => ALLOWED.has(license) || (development && ALLOWED_IN_DEVELOPMENT.has(license));
+  const accepts = license => ALLOWED.has(license);
 
   const parseOr = () => {
     let allowed = parseAnd();
@@ -90,27 +99,40 @@ function isAllowed(expression, development) {
   }
 }
 
+// Un paquete se acepta si su licencia es permisiva o si es una excepción nominativa de desarrollo con su licencia exacta.
+function isPackageAllowed({ name, license, development }) {
+  return isAllowed(license)
+    || (development && DEVELOPMENT_EXCEPTIONS.some(exception => exception.name.test(name) && exception.license === license));
+}
+
 function selfTest() {
+  const pkg = (license, name = 'paquete', development = false) => ({ name, license, development });
   const cases = [
-    ['MIT', false, true],
-    ['(MIT OR Apache-2.0)', false, true],
-    ['(Apache-2.0 AND BSD-3-Clause)', false, true],
-    ['GPL-3.0-only', false, false],
-    ['MIT OR GPL-3.0-only', false, true],
-    ['GPL-3.0-only AND (MIT OR BSD-3-Clause)', false, false],
-    ['(MIT OR GPL-3.0-only) AND AGPL-3.0-only', false, false],
-    ['MIT AND (GPL-2.0-only OR Apache-2.0)', false, true],
-    ['Apache-2.0 WITH LLVM-exception', false, false],
-    ['MPL-2.0', false, false],
-    ['MPL-2.0', true, true],
-    ['MIT or GPL-3.0-only', false, false],
-    ['(MIT', false, false],
-    ['', false, false],
-    ['desconocida', true, false],
+    [pkg('MIT'), true],
+    [pkg('(MIT OR Apache-2.0)'), true],
+    [pkg('(Apache-2.0 AND BSD-3-Clause)'), true],
+    [pkg('GPL-3.0-only'), false],
+    [pkg('MIT OR GPL-3.0-only'), true],
+    [pkg('GPL-3.0-only AND (MIT OR BSD-3-Clause)'), false],
+    [pkg('(MIT OR GPL-3.0-only) AND AGPL-3.0-only'), false],
+    [pkg('MIT AND (GPL-2.0-only OR Apache-2.0)'), true],
+    [pkg('Apache-2.0 WITH LLVM-exception'), false],
+    [pkg('MIT or GPL-3.0-only'), false],
+    [pkg('(MIT'), false],
+    [pkg(''), false],
+    [pkg('desconocida', 'paquete', true), false],
+    [pkg('MPL-2.0', 'paquete', true), false],
+    [pkg('MPL-2.0', 'axe-core', false), false],
+    [pkg('MPL-2.0', 'axe-core', true), true],
+    [pkg('GPL-3.0-only', 'axe-core', true), false],
+    [pkg('MPL-2.0', 'lightningcss-linux-x64-gnu', true), true],
+    [pkg('MPL-2.0', 'lightningcss-evil/../x', true), false],
+    [pkg('CC-BY-4.0', 'caniuse-lite', true), true],
+    [pkg('CC-BY-4.0', 'otros-datos', true), false],
   ];
-  const failed = cases.filter(([expression, development, expected]) => isAllowed(expression, development) !== expected);
-  for (const [expression, development, expected] of failed) {
-    console.log(`::error::isAllowed("${expression}", ${development}) debería ser ${expected}.`);
+  const failed = cases.filter(([candidate, expected]) => isPackageAllowed(candidate) !== expected);
+  for (const [candidate, expected] of failed) {
+    console.log(`::error::isPackageAllowed(${JSON.stringify(candidate)}) debería ser ${expected}.`);
   }
   console.log(`Autoprueba: ${cases.length - failed.length} de ${cases.length} casos correctos.`);
   process.exit(failed.length === 0 ? 0 : 1);
@@ -211,7 +233,7 @@ if (flags.includes('--markdown')) {
   printMarkdown(packages);
 }
 
-const rejected = packages.filter(p => !isAllowed(p.license, p.development));
+const rejected = packages.filter(p => !isPackageAllowed(p));
 for (const p of rejected) {
   console.log(`::error::${p.name} ${p.version}: licencia "${p.license}" no permitida${p.development ? ' (desarrollo)' : ''}.`);
 }
