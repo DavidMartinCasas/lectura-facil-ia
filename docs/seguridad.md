@@ -25,7 +25,7 @@ efecto están en el [README](../README.md#principal-respaldo-y-privacidad) y la 
 
 | Categoría | Medidas |
 |---|---|
-| **A01 Control de acceso roto** | Toda ruta exige sesión salvo las marcadas como anónimas. Cada documento se busca filtrando por su propietario: uno ajeno responde 404, igual que uno que no existe. `/metrics` y `/health/llm` solo responden desde la red interna y sin cabeceras de proxy; `/dev/llm/ping` solo existe en `Development` y desde `localhost`. |
+| **A01 Control de acceso roto** | Toda ruta exige sesión salvo las marcadas como anónimas. Cada documento se busca filtrando por su propietario: uno ajeno responde 404, igual que uno que no existe. `/metrics` solo responde desde la red interna y sin cabeceras de proxy. `/health/llm` no lleva ese filtro: solo queda oculto porque el nginx del proyecto no lo publica (si pones otro proxy delante de la API, no lo reenvíes). `/dev/llm/ping` solo existe en `Development` y desde `localhost`. |
 | **A02 Fallos criptográficos** | Contraseñas con el *hash* de ASP.NET Core Identity. La sesión es una cookie `HttpOnly`, `Secure` y `SameSite=Strict`; el navegador no guarda tokens. HTTPS en el proxy inverso. |
 | **A03 Inyección** | Solo EF Core con consultas parametrizadas (nada de `FromSqlRaw` concatenado). Validación de entrada con FluentValidation en el borde. Angular escapa todo lo que muestra: prohibido `innerHTML` con contenido dinámico y `bypassSecurityTrust*`. Las exportaciones escapan el texto según el formato. |
 | **A04 Diseño inseguro** | Clean Architecture con tests de arquitectura ([ADR 0001](adr/0001-clean-architecture.md)). Reglas de lectura fácil deterministas en Domain. El verificador solo puede añadir avisos, nunca quitar los del código ([ADR 0002](adr/0002-verificador-de-otra-familia.md)). |
@@ -68,8 +68,10 @@ efecto están en el [README](../README.md#principal-respaldo-y-privacidad) y la 
 
 ## Contenedores, despliegue y secretos
 
-- Imágenes mínimas, **sin root**, con el sistema de ficheros de solo lectura, sin capacidades (`cap_drop: ALL`) y con
-  `no-new-privileges`. La imagen de la API no tiene *shell*.
+- La API, las migraciones y el frontend corren **sin root**, con el sistema de ficheros de solo lectura, sin
+  capacidades (`cap_drop: ALL`) y con `no-new-privileges`. La imagen de la API no tiene *shell*. PostgreSQL usa la
+  imagen oficial: arranca como root y baja después al usuario `postgres`, con `no-new-privileges`, y nunca publica su
+  puerto.
 - Solo se publica el frontend (en `127.0.0.1`); PostgreSQL y la API no exponen puertos.
 - **Base de datos con mínimo privilegio:** un rol aplica las migraciones y otro, el de la API, solo lee y escribe filas.
 - **Secretos** solo en variables de entorno (`deploy/.env`, fuera de Git) o en los secretos de GitHub. `gitleaks` revisa

@@ -25,6 +25,10 @@ while IFS= read -r -d '' file; do
 done < <(git ls-files -z -- '*.cs' '*.ts' '*.html' '*.scss' '*.css' '*.js' '*.mjs' '*.sh' '*Dockerfile' \
   '.github/workflows/*.yml' 'deploy/*.yml')
 
+if ((checked == 0)); then
+  echo "::error::No se ha revisado ningún fichero: ¿falla git ls-files o se ejecuta fuera del repositorio?"
+  exit 1
+fi
 if ((missing > 0)); then
   echo "Faltan $missing cabeceras de licencia (de $checked ficheros). Añade la línea al principio de cada uno."
   exit 1

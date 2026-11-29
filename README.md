@@ -131,10 +131,15 @@ en tu propia máquina: no hace falta ninguna cuenta en la nube.
    ollama pull mistral-nemo:12b    # verificador
    ```
 
-   La API corre dentro de Docker, donde `localhost` es su propio contenedor, así que Ollama debe escuchar en la red
-   local: arráncalo con `OLLAMA_HOST=0.0.0.0:11434` y apunta a la **IP privada** de tu máquina (la API solo acepta
-   `http` hacia `localhost` o una IP privada, nunca hacia un nombre). Ollama no pide clave: **no abras ese puerto a
-   internet** y limítalo con el cortafuegos a tu red.
+   La API corre dentro de Docker, donde `localhost` es su propio contenedor, y solo acepta `http` hacia `localhost` o
+   una IP privada (nunca hacia un nombre). Por eso Ollama debe escuchar en la **IP privada** de tu máquina, no solo en
+   `127.0.0.1`: arráncalo con `OLLAMA_HOST=192.168.1.50:11434` (tu IP) y apunta ahí la API.
+
+   > ⚠️ **Ollama no tiene autenticación:** quien llegue a ese puerto puede usar tus modelos y descargar o borrar otros.
+   > No uses `OLLAMA_HOST=0.0.0.0` en una máquina con IP pública (un servidor o VPS): escucharía también en internet
+   > aunque no "abras" nada. Limita el puerto con el cortafuegos a lo imprescindible (por ejemplo, solo a las redes de
+   > Docker: `sudo ufw allow from 172.16.0.0/12 to any port 11434`). Para un servidor público, usa un servidor de
+   > modelos con clave detrás de `https` ([`docs/despliegue.md`](docs/despliegue.md)).
 
 2. **Clona y configura:**
 
@@ -393,7 +398,7 @@ profundidad, mínimo privilegio y valores por defecto seguros. Lo principal:
   respuesta se valida con un **esquema JSON** y se muestra siempre escapada (nunca como HTML).
 - **Autorización por documento** (uno ajeno responde 404), límites de peticiones y de tamaño, y Turnstile opcional.
 - Configuración validada al arrancar, secretos solo en variables de entorno y **gitleaks** en la CI.
-- Contenedores sin root y de solo lectura, base de datos con mínimo privilegio e imágenes desplegadas por digest.
+- API y frontend en contenedores sin root y de solo lectura, base de datos con mínimo privilegio e imágenes desplegadas por digest.
 
 Detalle por categoría en [`docs/seguridad.md`](docs/seguridad.md). Para informar de una vulnerabilidad, sigue
 [`SECURITY.md`](SECURITY.md): **nunca** en una *issue* pública.
@@ -454,7 +459,7 @@ lectura-facil-ia/
 Lectura Fácil IA se publica con la **[Apache License 2.0](LICENSE)**. Puedes usarlo, modificarlo y redistribuirlo,
 también con fines comerciales, siempre que conserves el aviso de copyright, la licencia y el fichero
 [`NOTICE`](NOTICE), e indiques los ficheros que hayas modificado. La licencia incluye una concesión explícita de
-patentes y se entrega **"tal cual", sin garantías**. Cada fichero de código lleva la cabecera
+patentes y se entrega **"tal cual", sin garantías**. Cada fichero de código propio lleva la cabecera
 `SPDX-License-Identifier: Apache-2.0`.
 
 Las contribuciones se aceptan bajo la misma licencia (sección 5): ver [`CONTRIBUTING.md`](CONTRIBUTING.md). Las

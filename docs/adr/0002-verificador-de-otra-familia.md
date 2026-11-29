@@ -1,6 +1,6 @@
 # ADR 0002 · Verificador del significado de otra familia de modelos, con el código por encima
 
-- **Estado:** propuesta (US-11)
+- **Estado:** aceptada (US-11)
 - **Fecha:** 2026-11-16
 
 ## Contexto

@@ -6,12 +6,14 @@
 //   node .github/scripts/check-licenses.mjs nuget              # tras dotnet restore
 //   node .github/scripts/check-licenses.mjs npm                # lee src/LecturaFacil.Web/package-lock.json
 //   node .github/scripts/check-licenses.mjs nuget --markdown   # además, imprime la lista en Markdown
+//   node .github/scripts/check-licenses.mjs self-test          # casos de prueba de las expresiones SPDX
 //
-// Producción = lo que se distribuye (src/ y evals/; dependencias npm sin "dev"). Desarrollo = tests y herramientas.
+// Producción = src/ y evals/ (evals no se distribuye, pero se trata con el mismo rigor) y dependencias npm sin "dev".
+// Desarrollo = tests/ y devDependencies.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Permisivas y compatibles con Apache 2.0 (AGENTS.md, sección 1). OFL-1.1: fuentes, que se pueden empaquetar con
+// Permisivas y compatibles con Apache 2.0 (AGENTS.md, secciones 1 y 2; detalle en docs/licencias.md). OFL-1.1: fuentes, que se pueden empaquetar con
 // cualquier software. PostgreSQL: licencia de tipo MIT/BSD de Npgsql.
 const ALLOWED = new Set([
   'MIT', 'MIT-0', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Unlicense', 'CC0-1.0',
@@ -22,9 +24,10 @@ const ALLOWED = new Set([
 const ALLOWED_IN_DEVELOPMENT = new Set(['MPL-2.0', 'CC-BY-4.0']);
 
 // Paquetes NuGet que no declaran una expresión SPDX en su .nuspec (solo una URL o un fichero). Cada entrada se ha
-// comprobado a mano en el repositorio del paquete; si cambia de versión, revísala otra vez.
+// comprobado a mano en el repositorio del paquete para esa versión exacta: una versión nueva sale como "desconocida"
+// y la CI falla hasta que alguien la revise.
 const REVIEWED_NUGET = new Map([
-  ['netarchtest.rules', 'MIT'], // https://github.com/BenMorris/NetArchTest/blob/master/LICENSE
+  ['netarchtest.rules/1.3.2', 'MIT'], // https://github.com/BenMorris/NetArchTest/blob/master/LICENSE
 ]);
 // URLs de licencia antiguas que equivalen a una licencia concreta.
 const LICENSE_URLS = new Map([
@@ -41,15 +44,76 @@ const LICENSE_URLS = new Map([
 
 const WEB_LOCKFILE = 'src/LecturaFacil.Web/package-lock.json';
 
+// Evalúa una expresión SPDX respetando los paréntesis: OR (basta una alternativa permitida) tiene menos precedencia
+// que AND (todas deben estarlo). Falla cerrado: WITH, operadores en minúsculas o una expresión mal formada se rechazan.
 function isAllowed(expression, development) {
-  // OR: basta con una alternativa permitida. AND: todas deben estarlo. Sin paréntesis anidados (no aparecen).
-  return expression
-    .replace(/[()]/g, '')
-    .split(/\s+OR\s+/i)
-    .some(alternative => alternative.split(/\s+AND\s+/i).every(id => {
-      const license = id.trim();
-      return ALLOWED.has(license) || (development && ALLOWED_IN_DEVELOPMENT.has(license));
-    }));
+  const tokens = expression.match(/\(|\)|[^\s()]+/g) ?? [];
+  let position = 0;
+  const accepts = license => ALLOWED.has(license) || (development && ALLOWED_IN_DEVELOPMENT.has(license));
+
+  const parseOr = () => {
+    let allowed = parseAnd();
+    while (tokens[position] === 'OR') {
+      position++;
+      allowed = parseAnd() || allowed;
+    }
+    return allowed;
+  };
+  const parseAnd = () => {
+    let allowed = parseTerm();
+    while (tokens[position] === 'AND') {
+      position++;
+      allowed = parseTerm() && allowed;
+    }
+    return allowed;
+  };
+  const parseTerm = () => {
+    const token = tokens[position++];
+    if (token === '(') {
+      const allowed = parseOr();
+      if (tokens[position++] !== ')') {
+        throw new Error('paréntesis sin cerrar');
+      }
+      return allowed;
+    }
+    if (token === undefined || ['AND', 'OR', 'WITH', ')'].includes(token)) {
+      throw new Error('expresión incompleta');
+    }
+    return accepts(token);
+  };
+
+  try {
+    const allowed = parseOr();
+    return position === tokens.length && allowed;
+  } catch {
+    return false;
+  }
+}
+
+function selfTest() {
+  const cases = [
+    ['MIT', false, true],
+    ['(MIT OR Apache-2.0)', false, true],
+    ['(Apache-2.0 AND BSD-3-Clause)', false, true],
+    ['GPL-3.0-only', false, false],
+    ['MIT OR GPL-3.0-only', false, true],
+    ['GPL-3.0-only AND (MIT OR BSD-3-Clause)', false, false],
+    ['(MIT OR GPL-3.0-only) AND AGPL-3.0-only', false, false],
+    ['MIT AND (GPL-2.0-only OR Apache-2.0)', false, true],
+    ['Apache-2.0 WITH LLVM-exception', false, false],
+    ['MPL-2.0', false, false],
+    ['MPL-2.0', true, true],
+    ['MIT or GPL-3.0-only', false, false],
+    ['(MIT', false, false],
+    ['', false, false],
+    ['desconocida', true, false],
+  ];
+  const failed = cases.filter(([expression, development, expected]) => isAllowed(expression, development) !== expected);
+  for (const [expression, development, expected] of failed) {
+    console.log(`::error::isAllowed("${expression}", ${development}) debería ser ${expected}.`);
+  }
+  console.log(`Autoprueba: ${cases.length - failed.length} de ${cases.length} casos correctos.`);
+  process.exit(failed.length === 0 ? 0 : 1);
 }
 
 function npmPackages() {
@@ -60,16 +124,17 @@ function npmPackages() {
       name: info.name ?? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length),
       version: info.version,
       license: typeof info.license === 'string' ? info.license : 'desconocida',
-      development: Boolean(info.dev || info.devOptional),
+      // Solo "dev": "devOptional" también puede estar en un árbol opcional de producción.
+      development: info.dev === true,
     }));
 }
 
-function nuspecLicense(nuspec, id) {
-  const expression = nuspec.match(/<license\s+type="expression"\s*>([^<]+)<\/license>/i);
+function nuspecLicense(nuspec, id, version) {
+  const expression = nuspec.match(/<license\b[^>]*\btype="expression"[^>]*>([^<]+)<\/license>/i);
   if (expression) {
     return expression[1].trim();
   }
-  const reviewed = REVIEWED_NUGET.get(id.toLowerCase());
+  const reviewed = REVIEWED_NUGET.get(`${id}/${version}`.toLowerCase());
   if (reviewed) {
     return reviewed;
   }
@@ -101,7 +166,7 @@ function nugetPackages() {
         continue;
       }
       const nuspecPath = folders.map(folder => join(folder, library.path, `${id.toLowerCase()}.nuspec`)).find(existsSync);
-      const license = nuspecPath ? nuspecLicense(readFileSync(nuspecPath, 'utf8'), id) : 'desconocida';
+      const license = nuspecPath ? nuspecLicense(readFileSync(nuspecPath, 'utf8'), id, version) : 'desconocida';
       packages.set(key, { name: id, version, license, development: project.development });
     }
   }
@@ -131,9 +196,12 @@ function printSummary(ecosystem, packages) {
 }
 
 const [ecosystem, ...flags] = process.argv.slice(2);
+if (ecosystem === 'self-test') {
+  selfTest();
+}
 const sources = { npm: npmPackages, nuget: nugetPackages };
 if (!sources[ecosystem]) {
-  console.error('Uso: check-licenses.mjs <nuget|npm> [--markdown]');
+  console.error('Uso: check-licenses.mjs <nuget|npm> [--markdown] | self-test');
   process.exit(2);
 }
 
@@ -148,7 +216,7 @@ for (const p of rejected) {
   console.log(`::error::${p.name} ${p.version}: licencia "${p.license}" no permitida${p.development ? ' (desarrollo)' : ''}.`);
 }
 if (rejected.length > 0) {
-  console.log('Revisa AGENTS.md (sección 1) y docs/licencias.md antes de añadir o actualizar una dependencia.');
+  console.log('Revisa AGENTS.md (secciones 1 y 2) y docs/licencias.md antes de añadir o actualizar una dependencia.');
   process.exit(1);
 }
 console.log(`${ecosystem}: ${packages.length} paquetes con licencias compatibles con Apache 2.0.`);

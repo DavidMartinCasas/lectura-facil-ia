@@ -13,8 +13,10 @@ Incluye, si puedes:
 - el impacto que esperas (acceso a documentos de otra persona, fuga de datos hacia un proveedor no configurado,
   inyección de instrucciones que cambia un dato clave sin aviso…).
 
-Es un proyecto personal sin equipo de guardia: se intenta responder en **7 días** como máximo. Si se confirma, se prepara la corrección en privado, se publica una versión y
-después el aviso, con crédito para quien lo informó si lo desea.
+Es un proyecto personal sin equipo de guardia: se intenta responder en **7 días** como máximo. Si se confirma, se
+prepara la corrección en privado, se publica en `main` y después el aviso, con crédito para quien lo informó si lo
+desea. Si el enlace no funcionara, abre una *issue* que diga solo que quieres informar de una vulnerabilidad, **sin
+detalles**, y se te dará un canal privado.
 
 ## Versiones mantenidas
 

@@ -30,7 +30,7 @@ Es un proyecto open source y autoalojable: cada organización elige sus proveedo
    - **Api** solo valida la entrada, llama a un caso de uso y traduce el resultado a HTTP. La composición (inyección de dependencias) vive aquí.
 2. **Errores esperados con `Result`** (validación, documento no encontrado, proveedor no disponible); las excepciones quedan para lo excepcional.
 3. **Las reglas de lectura fácil son código en Domain**, nunca prompts. Los prompts viven en `Infrastructure/Llm/Prompts/*.md`, versionados.
-4. **Tests de arquitectura** (NetArchTest, en `tests/LecturaFacil.Architecture.Tests`) comprueban la regla de dependencias, que la Api no usa EF Core directamente y que las opciones con secretos están marcadas. Romper una regla rompe el build.
+4. **Tests de arquitectura** (NetArchTest, en `tests/LecturaFacil.Architecture.Tests`) comprueban la regla de dependencias, que la Api no usa EF Core directamente y que las opciones con secretos están marcadas. Romper una regla hace fallar los tests y la CI.
 5. **Cobertura mínima del 80 % en Domain y Application**, comprobada en `dotnet test`.
 
 ## Consecuencias

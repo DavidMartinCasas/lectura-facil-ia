@@ -1,6 +1,6 @@
 # ADR 0003 · Proveedores configurables: privacidad por configuración del despliegue
 
-- **Estado:** propuesta (US-09)
+- **Estado:** aceptada (US-09)
 - **Fecha:** 2026-11-16
 
 ## Contexto

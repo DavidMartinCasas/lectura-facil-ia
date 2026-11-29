@@ -3,7 +3,8 @@
 El proyecto se publica con la [**Apache License 2.0**](../LICENSE) (aviso en [`NOTICE`](../NOTICE)) y solo usa
 dependencias con licencias permisivas: MIT, Apache 2.0, BSD o equivalentes. **Todas son compatibles con Apache 2.0**:
 permiten usar, modificar y redistribuir el código, también con fines comerciales, siempre que se conserven sus avisos
-de copyright y de licencia. Las reglas están en [`AGENTS.md`](../AGENTS.md#2-stack).
+de copyright y de licencia. Las reglas están en [`AGENTS.md`](../AGENTS.md#1-qué-es-el-proyecto) (sección 1) y las
+librerías prohibidas, en su [sección 2](../AGENTS.md#2-stack).
 
 ## Cómo se comprueba
 
@@ -22,8 +23,11 @@ node .github/scripts/check-licenses.mjs npm --markdown
   Zlib, PostgreSQL y OFL-1.1 (fuentes).
 - **Solo en desarrollo** (no se distribuyen con la aplicación): MPL-2.0 (copyleft por fichero; solo obliga a quien
   modifica esos ficheros) y CC-BY-4.0 (los datos de navegadores de `caniuse-lite`, que usa la compilación).
-- Un paquete que no declara una licencia SPDX se revisa a mano y se anota en el script con el enlace a su licencia
-  (hoy, solo `NetArchTest.Rules`, MIT).
+- Un paquete que no declara una licencia SPDX se revisa a mano y se anota en el script, **con su versión exacta** y el
+  enlace a su licencia (hoy, solo `NetArchTest.Rules` 1.3.2, MIT): si Dependabot lo actualiza, la CI falla hasta que
+  alguien revise la licencia de la versión nueva.
+- Las expresiones SPDX se evalúan respetando los paréntesis (`GPL-3.0-only AND (MIT OR BSD-3-Clause)` se rechaza), y
+  `node .github/scripts/check-licenses.mjs self-test` prueba esos casos en la CI.
 
 Resultado el 29/11/2026:
 
@@ -37,20 +41,23 @@ Las versiones están fijadas en [`Directory.Packages.props`](../Directory.Packag
 
 ## Dependencias directas
 
+Las versiones no se repiten aquí: están en `Directory.Packages.props` y `package-lock.json`, y la lista completa
+de cada versión la genera la herramienta de arriba (`--markdown`).
+
 ### Backend (producción)
 
-| Paquete | Versión | Licencia | Para qué |
-|---|---|---|---|
-| DocumentFormat.OpenXml (Open XML SDK) | 3.5.1 | MIT | Exportación a DOCX |
-| PDFsharp-MigraDoc (y PDFsharp) | 6.2.4 | MIT | Exportación a PDF |
-| System.Security.Cryptography.Pkcs | 10.0.15 | MIT | Transitiva de PDFsharp, fijada en una versión sin vulnerabilidades conocidas |
-| PdfPig | 0.1.16 | Apache 2.0 | Lectura de PDF |
-| FluentValidation | 12.2.0 | Apache 2.0 | Validación en el borde de la API |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL (permisiva, tipo MIT/BSD) | Base de datos |
-| Microsoft.Extensions.AI.OpenAI, Microsoft.Extensions.Http.Resilience (con Polly, BSD-3-Clause) | 11.0.0 | MIT | Proveedores de LLM y resiliencia |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore, Microsoft.AspNetCore.OpenApi, Microsoft.EntityFrameworkCore.Design, Microsoft.Extensions.* | 10.0.15 / 11.0.0 | MIT | Plataforma .NET |
-| Serilog.AspNetCore (y Serilog, sus sinks y formateadores) | 11.0.0 | Apache 2.0 | Logs en JSON |
-| Sentry.AspNetCore (y Sentry, Sentry.Extensions.Logging) | 7.0.1 | MIT | Errores del backend en Sentry |
+| Paquete | Licencia | Para qué |
+|---|---|---|
+| DocumentFormat.OpenXml (Open XML SDK) | MIT | Exportación a DOCX |
+| PDFsharp-MigraDoc (y PDFsharp) | MIT | Exportación a PDF |
+| System.Security.Cryptography.Pkcs | MIT | Transitiva de PDFsharp, fijada en una versión sin vulnerabilidades conocidas |
+| PdfPig | Apache 2.0 | Lectura de PDF |
+| FluentValidation | Apache 2.0 | Validación en el borde de la API |
+| Npgsql.EntityFrameworkCore.PostgreSQL | PostgreSQL (permisiva, tipo MIT/BSD) | Base de datos |
+| Microsoft.Extensions.AI.OpenAI, Microsoft.Extensions.Http.Resilience (con Polly, BSD-3-Clause) | MIT | Proveedores de LLM y resiliencia |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore, Microsoft.AspNetCore.OpenApi, Microsoft.EntityFrameworkCore.Design, Microsoft.Extensions.* | MIT | Plataforma .NET |
+| Serilog.AspNetCore (y Serilog, sus sinks y formateadores) | Apache 2.0 | Logs en JSON |
+| Sentry.AspNetCore (y Sentry, Sentry.Extensions.Logging) | MIT | Errores del backend en Sentry |
 
 > **Atención con PDFsharp-MigraDoc:** desde la versión **6.5.0** el paquete se publica con licencia **AGPL-3.0**, que
 > no es compatible con este proyecto. No se debe actualizar por encima de la rama 6.2.x sin revisar antes su licencia
@@ -58,27 +65,27 @@ Las versiones están fijadas en [`Directory.Packages.props`](../Directory.Packag
 
 ### Frontend (producción)
 
-| Paquete | Versión | Licencia | Para qué |
-|---|---|---|---|
-| @angular/* (core, common, router, forms, material, cdk…) | 22.3.0 | MIT | Framework y componentes de la interfaz |
-| rxjs, tslib | 7.8.2, 2.9.1 | Apache 2.0, 0BSD | Dependencias de Angular |
-| @sentry/angular (y @sentry/browser, @sentry/core) | 11.15.0 | MIT | Errores de JavaScript en Sentry |
-| @fontsource-variable/atkinson-hyperlegible-next | 5.3.0 | SIL OFL 1.1 (fuente) | Tipografía de la interfaz y de la adaptación. Diseñada por el Braille Institute para personas con baja visión |
-| @fontsource-variable/source-serif-4 | 5.3.1 | SIL OFL 1.1 (fuente) | Tipografía del texto original (aspecto de boletín oficial) |
+| Paquete | Licencia | Para qué |
+|---|---|---|
+| @angular/* (core, common, router, forms, material, cdk…) | MIT | Framework y componentes de la interfaz |
+| rxjs, tslib | Apache 2.0, 0BSD | Dependencias de Angular |
+| @sentry/angular (y @sentry/browser, @sentry/core) | MIT | Errores de JavaScript en Sentry |
+| @fontsource-variable/atkinson-hyperlegible-next | SIL OFL 1.1 (fuente) | Tipografía de la interfaz y de la adaptación. Diseñada por el Braille Institute para personas con baja visión |
+| @fontsource-variable/source-serif-4 | SIL OFL 1.1 (fuente) | Tipografía del texto original (aspecto de boletín oficial) |
 
 Las fuentes se sirven desde la propia aplicación (`src/fonts.css`, solo alfabetos latino y latino extendido): no se
 pide nada a Google Fonts ni a otros terceros.
 
 ### Tests
 
-| Paquete | Versión | Licencia |
-|---|---|---|
-| xunit.v3 | 4.0.3 | Apache 2.0 |
-| Shouldly | 4.3.0 | BSD-3-Clause |
-| Testcontainers.PostgreSql | 4.17.0 | MIT |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
-| coverlet.MTP | 10.1.1 | MIT |
-| NetArchTest.Rules | 1.3.2 | El paquete no declara licencia en NuGet; su [repositorio](https://github.com/BenMorris/NetArchTest) la publica como MIT |
+| Paquete | Licencia |
+|---|---|
+| xunit.v3 | Apache 2.0 |
+| Shouldly | BSD-3-Clause |
+| Testcontainers.PostgreSql | MIT |
+| Microsoft.AspNetCore.Mvc.Testing | MIT |
+| coverlet.MTP | MIT |
+| NetArchTest.Rules | El paquete no declara licencia en NuGet; su [repositorio](https://github.com/BenMorris/NetArchTest) la publica como MIT |
 
 Las herramientas de desarrollo del frontend (Angular CLI, ESLint, Vitest, Playwright…) están en `devDependencies` y no
 se distribuyen con la aplicación.

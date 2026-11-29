@@ -151,17 +151,21 @@ jobs:
       - name: Cabeceras SPDX
         run: .github/scripts/check-spdx.sh
 
+      # Casos de prueba del evaluador de expresiones SPDX del comprobador de licencias.
+      - name: Autoprueba del comprobador de licencias
+        run: node .github/scripts/check-licenses.mjs self-test
+
       # Solo lee package-lock.json: no necesita npm ci.
       - name: Licencias de npm
         run: node .github/scripts/check-licenses.mjs npm
 
-      # Enlaces entre ficheros del repositorio (--offline: las webs externas no dependen de nosotros y harían
+      # Enlaces y anclas entre ficheros del repositorio (--offline: las webs externas no dependen de nosotros y harían
       # fallar la CI sin motivo; se revisan a mano al cambiar el README).
       - name: Enlaces rotos en Markdown (lychee)
         run: >
-          docker run --rm -v "${{ github.workspace }}:/repo:ro" --workdir /repo
+          docker run --rm --network none -v "${{ github.workspace }}:/repo:ro" --workdir /repo
           lycheeverse/lychee:0.24.2@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d
-          --offline --no-progress '*.md' 'docs/**/*.md' 'evals/**/*.md' 'tests/**/*.md' '.claude/**/*.md'
+          --offline --include-fragments --no-progress '*.md' 'docs/**/*.md' 'evals/**/*.md' 'tests/**/*.md' '.claude/**/*.md'
 
   workflows:
     name: Workflows (actionlint)
