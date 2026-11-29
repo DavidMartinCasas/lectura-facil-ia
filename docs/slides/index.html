@@ -1,0 +1,724 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Presentación del TFM. Se navega con las flechas; «N» abre las notas y «F» la pantalla completa (docs/slides/README.md). -->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Presentación del TFM Lectura Fácil IA: un asistente open source que adapta textos administrativos a lectura fácil con IA y comprueba que no se pierde ningún dato clave."
+    />
+    <title>Lectura Fácil IA · Presentación del TFM</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffe14d'/%3E%3Crect x='8' y='9' width='16' height='3' rx='1.5' fill='%2314172e'/%3E%3Crect x='8' y='14.5' width='11' height='3' rx='1.5' fill='%2314172e'/%3E%3Crect x='8' y='20' width='14' height='3' rx='1.5' fill='%2314172e'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="slides.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#controls">Ir a los controles de la presentación</a>
+    <div class="progress" id="progress" aria-hidden="true"></div>
+    <p class="visually-hidden" id="live" aria-live="polite"></p>
+
+    <main class="deck" id="deck" aria-label="Presentación">
+      <!-- 1 · Portada -->
+      <section class="slide slide--ink slide--cover" data-title="Portada">
+        <div class="cover">
+          <div class="cover-brand">
+            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <rect width="32" height="32" rx="9" class="brand-mark__tile" />
+              <rect x="8" y="9" width="16" height="3" rx="1.5" class="brand-mark__line" />
+              <rect x="8" y="14.5" width="11" height="3" rx="1.5" class="brand-mark__line" />
+              <rect x="8" y="20" width="14" height="3" rx="1.5" class="brand-mark__line" />
+            </svg>
+            <h1>Lectura Fácil IA</h1>
+          </div>
+          <p class="claim">
+            Asistente <span class="mark">open source</span> para adaptar textos administrativos a lectura fácil, sin
+            perder ningún dato clave.
+          </p>
+          <p class="lead">La IA prepara el borrador; las personas lo validan.</p>
+          <div class="meta">
+            <span>David Martín Casas</span>
+            <span>Trabajo Fin de Máster · Máster en Desarrollo con IA · BigSchool</span>
+            <span>Noviembre de 2026</span>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Presentarse y presentar el proyecto en una frase: un asistente que ayuda a preparar borradores en lectura
+            fácil y que vigila que no se pierda información.</p>
+          <p>La frase clave del proyecto: la IA prepara el borrador y las personas lo validan.</p>
+        </aside>
+      </section>
+
+      <!-- 2 · El problema -->
+      <section class="slide" data-title="El problema">
+        <div class="head">
+          <p class="kicker">El problema</p>
+          <h2>Los documentos que más importan son los más difíciles de leer</h2>
+        </div>
+        <div class="body cols cols--wide-left">
+          <div class="gazette">
+            <span class="label">Una convocatoria real (datos inventados)</span>
+            La Concejalía de Vivienda, <span class="flag">en virtud de lo dispuesto en</span> la Ordenanza Municipal
+            7/2024, convoca ayudas destinadas a <span class="flag">sufragar parcialmente</span> el coste del
+            <span class="flag">arrendamiento</span> de vivienda habitual. Podrán ser beneficiarias aquellas personas
+            físicas cuyos ingresos no excedan de 2,5 veces el <span class="flag">IPREM</span>, siempre que no sean
+            titulares de otra vivienda. La cuantía de la ayuda ascenderá al <span class="flag">40&nbsp;%</span> de la renta
+            mensual, con un máximo de 250&nbsp;€. Las solicitudes deberán presentarse
+            <span class="flag">en el plazo de quince días hábiles</span> a contar desde el día siguiente a la
+            publicación del presente extracto en el <span class="flag">BOP</span>.
+          </div>
+          <ul class="list">
+            <li>Convocatorias, cartas y bases de ayudas <strong>deciden derechos</strong>: plazos, importes y requisitos.</li>
+            <li>Adaptarlos a mano lleva <strong>horas o días</strong> y depende de pocos profesionales.</li>
+            <li>Las administraciones tienen cada vez más obligaciones de <strong>accesibilidad cognitiva</strong>.</li>
+          </ul>
+        </div>
+        <aside class="notes">
+          <p>Leer el texto en voz alta: frases de más de 60 palabras, siglas sin explicar, porcentajes y plazos en días
+            hábiles.</p>
+          <p>El problema no es solo que sea difícil: es que de este texto depende que alguien pida una ayuda a tiempo.</p>
+        </aside>
+      </section>
+
+      <!-- 3 · Qué es la lectura fácil -->
+      <section class="slide" data-title="Qué es la lectura fácil">
+        <div class="head">
+          <p class="kicker">Contexto</p>
+          <h2>Lectura fácil: textos que se entienden</h2>
+        </div>
+        <div class="body cols cols--2">
+          <div class="cols stretch" style="gap: 18px">
+            <div class="card">
+              <h3>Para quién</h3>
+              <ul class="list">
+                <li>Personas con discapacidad intelectual.</li>
+                <li>Personas mayores.</li>
+                <li>Personas que aprenden castellano.</li>
+                <li>Personas con poca formación.</li>
+              </ul>
+            </div>
+            <div class="card card--amber">
+              <h3>Norma UNE 153101 EX</h3>
+              <p>Define las pautas y exige que el texto lo <strong>validen personas del grupo destinatario</strong>
+                antes de publicarlo.</p>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Algunas pautas</h3>
+            <ul class="list">
+              <li>Frases cortas, con <strong>una idea por frase</strong>.</li>
+              <li>Títulos en forma de <strong>pregunta</strong>.</li>
+              <li>Números en cifras y <strong>sin porcentajes</strong>.</li>
+              <li>Sin siglas, voz pasiva ni expresiones jurídicas.</li>
+              <li>Fechas completas: «15 de diciembre de 2026».</li>
+              <li>Palabras difíciles explicadas en un <strong>glosario</strong>.</li>
+            </ul>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>La lectura fácil no es resumir: es reescribir y maquetar siguiendo unas pautas.</p>
+          <p>Lo más importante de la norma para este proyecto: siempre hay una validación humana con personas del grupo
+            destinatario. La herramienta no la sustituye; la prepara.</p>
+        </aside>
+      </section>
+
+      <!-- 4 · Estado del arte -->
+      <section class="slide" data-title="Lo que ya existe">
+        <div class="head">
+          <p class="kicker">Estado del arte</p>
+          <h2>Hay pilotos y prototipos, pero no una herramienta abierta de principio a fin</h2>
+        </div>
+        <div class="body cols cols--4 stretch">
+          <div class="card">
+            <h3>ATECA</h3>
+            <p>Universidad de Salamanca e INICO. Analiza textos según la norma; empezó por unas pocas pautas.</p>
+          </div>
+          <div class="card">
+            <h3>ALF-INICO</h3>
+            <p>Indicadores léxicos y sintácticos para ayudar al profesional. Sin generar la adaptación.</p>
+          </div>
+          <div class="card">
+            <h3>Gobierno de Aragón</h3>
+            <p>Piloto de páginas web en lectura fácil con IA, validadas con Plena Inclusión.</p>
+          </div>
+          <div class="card">
+            <h3>Universidad de La Rioja</h3>
+            <p>Convenio de I+D con Plena Inclusión La Rioja. En desarrollo.</p>
+          </div>
+        </div>
+        <p class="note note--primary">
+          <strong>El hueco:</strong> adaptar, revisar pautas, verificar el significado, maquetar y validar en una sola
+          herramienta, medible y que puede funcionar solo con modelos propios.
+        </p>
+        <aside class="notes">
+          <p>No partimos de cero: hay investigación seria en España. Pero son prototipos o pilotos, no una herramienta
+            que una entidad pueda instalar mañana.</p>
+        </aside>
+      </section>
+
+      <!-- 5 · La propuesta -->
+      <section class="slide" data-title="La propuesta">
+        <div class="head">
+          <p class="kicker">La propuesta</p>
+          <h2>Del documento difícil al borrador en lectura fácil, en minutos</h2>
+        </div>
+        <ol class="body steps">
+          <li><strong>Detecta</strong><span>Marca en el original lo que dificulta la lectura y por qué.</span></li>
+          <li><strong>Adapta</strong><span>Un modelo de IA reescribe el texto con las pautas de la norma.</span></li>
+          <li><strong>Revisa</strong><span>El código comprueba cada pauta y pide otra versión si hace falta.</span></li>
+          <li><strong>Verifica</strong><span>Un segundo modelo y el código vigilan plazos, importes y requisitos.</span></li>
+          <li><strong>Mide</strong><span>Legibilidad INFLESZ del original y de la adaptación.</span></li>
+          <li><strong>Exporta</strong><span>DOCX, PDF, Markdown o texto, con la maquetación de la norma.</span></li>
+        </ol>
+        <p class="note">
+          <span class="chip chip--amber">Borrador</span>
+          Cada adaptación queda <strong>pendiente de validación</strong> hasta que la revise el grupo destinatario.
+        </p>
+        <aside class="notes">
+          <p>Seis pasos. Los que hacen la diferencia son el 3 y el 4: no nos fiamos del modelo, lo comprobamos.</p>
+        </aside>
+      </section>
+
+      <!-- 6 · Antes y después -->
+      <section class="slide" data-title="Antes y después">
+        <div class="head">
+          <p class="kicker">Antes y después</p>
+          <h2>Del boletín a la hoja clara</h2>
+        </div>
+        <div class="body cols cols--2 stretch">
+          <div class="gazette">
+            <span class="label">Original</span>
+            Podrán ser beneficiarias aquellas personas físicas cuyos ingresos no excedan de 2,5 veces el IPREM, siempre
+            que no sean titulares de otra vivienda. La cuantía de la ayuda ascenderá al 40&nbsp;% de la renta mensual, con un
+            máximo de 250 €. Las solicitudes deberán presentarse en el plazo de quince días hábiles a contar desde el
+            día siguiente a la publicación del presente extracto en el BOP.
+          </div>
+          <div class="sheet">
+            <span class="label">Borrador en lectura fácil</span>
+            <h3>Ayudas para pagar el alquiler</h3>
+            <h4>¿Quién puede pedir la ayuda?</h4>
+            <p>No tiene otra casa a su nombre.<br />Gana menos de 1.500 euros al mes. <span class="warn">⚠ Revisar cálculo</span></p>
+            <h4>¿Cuánto dinero da la ayuda?</h4>
+            <p>Como mucho, 250 euros al mes.</p>
+            <h4>¿Cómo pido la ayuda?</h4>
+            <p>Tiene 15 días para pedirla.<br />No cuentan sábados, domingos ni festivos.</p>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Fijarse en el aviso: el modelo ha convertido «2,5 veces el IPREM» en una cifra. Puede estar bien, pero es un
+            cálculo, así que la aplicación pide a una persona que lo confirme.</p>
+        </aside>
+      </section>
+
+      <!-- 7 · La aplicación -->
+      <section class="slide" data-title="La aplicación">
+        <div class="head">
+          <p class="kicker">La aplicación</p>
+          <h2>Original y adaptación, lado a lado</h2>
+        </div>
+        <div class="body shots">
+          <figure>
+            <div class="shot">
+              <img src="../capturas/revision-escritorio.png" alt="Revisión de un documento: legibilidad de 38 a 75, estado publicado, texto original con fragmentos marcados en amarillo, adaptación por secciones y panel de pautas" />
+            </div>
+            <figcaption>Revisión: original marcado, adaptación por secciones y panel de pautas.</figcaption>
+          </figure>
+          <figure>
+            <div class="shot">
+              <img src="../capturas/nuevo-documento.png" alt="Formulario para pegar un texto o subir un PDF" />
+            </div>
+            <figcaption>Nuevo documento: pegar un texto o subir un PDF digital.</figcaption>
+          </figure>
+          <figure>
+            <div class="shot">
+              <img src="../capturas/revision-movil.png" alt="La revisión en un móvil" />
+            </div>
+            <figcaption>También en el móvil.</figcaption>
+          </figure>
+        </div>
+        <aside class="notes">
+          <p>Aquí va la demo en directo si hay tiempo: pegar un texto de ejemplo, ver el progreso y abrir la revisión.</p>
+          <p>Cada fragmento marcado explica qué pauta incumple y cómo arreglarlo.</p>
+        </aside>
+      </section>
+
+      <!-- 8 · Pipeline -->
+      <section class="slide" data-title="Cómo funciona">
+        <div class="head">
+          <p class="kicker">Por dentro</p>
+          <h2>Cada adaptación pasa por código, IA y personas</h2>
+        </div>
+        <ol class="body flow">
+          <li><strong>Texto o PDF</strong><span>El tipo se comprueba por su firma.</span></li>
+          <li class="is-rule"><strong>Detectar problemas</strong><span>Reglas deterministas.</span></li>
+          <li class="is-llm"><strong>Adaptar</strong><span>Modelo adaptador. Documentos largos, por partes.</span></li>
+          <li class="is-rule"><strong>Revisor de pautas</strong><span>Si incumple algo grave, un reintento.</span></li>
+          <li class="is-rule"><strong>Legibilidad</strong><span>INFLESZ antes y después.</span></li>
+          <li class="is-llm"><strong>Verificar el significado</strong><span>Modelo de otra familia + código.</span></li>
+          <li class="is-person"><strong>Revisión lado a lado</strong><span>Editar y marcar los avisos como revisados.</span></li>
+          <li><strong>Exportar</strong><span>DOCX · PDF · MD · TXT</span></li>
+          <li class="is-person"><strong>Validación</strong><span>Con el grupo destinatario, por rondas.</span></li>
+          <li><strong>Publicar</strong><span>La versión validada.</span></li>
+        </ol>
+        <p class="legend">
+          <span><i class="is-rule"></i>Código determinista</span>
+          <span><i class="is-llm"></i>Modelo de IA</span>
+          <span><i class="is-person"></i>Persona</span>
+        </p>
+        <aside class="notes">
+          <p>Solo dos pasos usan IA. Todo lo que se puede comprobar con código se comprueba con código: es más barato,
+            más rápido y se puede testear.</p>
+          <p>El progreso se ve en tiempo real porque la adaptación va por una cola en segundo plano.</p>
+        </aside>
+      </section>
+
+      <!-- 9 · Revisor de pautas -->
+      <section class="slide" data-title="Revisor de pautas">
+        <div class="head">
+          <p class="kicker">Revisor de pautas</p>
+          <h2>Doce pautas comprobadas con código, sin IA</h2>
+        </div>
+        <ul class="body rules">
+          <li class="is-failing"><span class="chip chip--outline">No cumple</span>Frases cortas</li>
+          <li><span class="chip">Cumple</span>Una idea por frase</li>
+          <li><span class="chip">Cumple</span>Sin siglas sin explicar</li>
+          <li><span class="chip">Cumple</span>Sin porcentajes</li>
+          <li class="is-failing"><span class="chip chip--outline">No cumple</span>Números escritos con cifras</li>
+          <li><span class="chip">Cumple</span>Sin voz pasiva</li>
+          <li><span class="chip">Cumple</span>Sin negaciones dobles</li>
+          <li><span class="chip">Cumple</span>Sin números romanos</li>
+          <li class="is-failing"><span class="chip chip--outline">No cumple</span>Palabras difíciles explicadas</li>
+          <li><span class="chip">Cumple</span>Sin expresiones jurídicas</li>
+          <li class="is-failing"><span class="chip chip--outline">No cumple</span>Fechas completas</li>
+          <li><span class="chip">Cumple</span>Títulos claros</li>
+        </ul>
+        <p class="note note--primary">
+          <strong>Cada hallazgo</strong> guarda la pauta, el fragmento, su posición, la gravedad y una sugerencia. Las
+          mismas reglas marcan el original y revisan la adaptación.
+        </p>
+        <aside class="notes">
+          <p>Las reglas viven en Domain, sin dependencias, con tests para cada una. Los umbrales (por ejemplo, 15
+            palabras por frase) son configurables.</p>
+          <p>Si la adaptación incumple una pauta grave, se pide otra vez al modelo, solo una vez.</p>
+        </aside>
+      </section>
+
+      <!-- 10 · Verificación -->
+      <section class="slide" data-title="Verificación del significado">
+        <div class="head">
+          <p class="kicker">Verificación del significado</p>
+          <h2>Ningún dato clave cambia sin un aviso</h2>
+        </div>
+        <div class="body cols cols--wide-left">
+          <table class="facts">
+            <thead>
+              <tr>
+                <th scope="col">Dato</th>
+                <th scope="col">Original</th>
+                <th scope="col">Adaptación</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Importe</td>
+                <td class="orig">máximo de 250&nbsp;€</td>
+                <td>Como mucho, 250 euros al mes</td>
+                <td><span class="chip chip--ok">Conservado</span></td>
+              </tr>
+              <tr>
+                <td>Plazo</td>
+                <td class="orig">quince días hábiles</td>
+                <td>15 días. No cuentan sábados…</td>
+                <td><span class="chip chip--ok">Conservado</span></td>
+              </tr>
+              <tr>
+                <td>Requisito</td>
+                <td class="orig">2,5 veces el IPREM</td>
+                <td>Menos de 1.500 euros al mes</td>
+                <td><span class="chip chip--amber">Revisar</span></td>
+              </tr>
+              <tr>
+                <td>Referencia</td>
+                <td class="orig">Ordenanza 7/2024</td>
+                <td>—</td>
+                <td><span class="chip chip--danger">Omitido</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <ul class="list">
+            <li>El verificador es un modelo <strong>de otra familia</strong>: no comparte los mismos errores.</li>
+            <li>El <strong>código</strong> comprueba cifras, fechas, plazos y unidades («quince» = 15).</li>
+            <li>El modelo <strong>solo puede añadir avisos</strong>, nunca quitar los del código.</li>
+            <li>Para exportar, hay que <strong>revisar cada aviso</strong>.</li>
+          </ul>
+        </div>
+        <aside class="notes">
+          <p>Esta es la red de seguridad del sistema y lo que lo diferencia de pedirle a un chat que simplifique un
+            texto.</p>
+          <p>La decisión de usar otra familia de modelos está en el ADR 0002.</p>
+        </aside>
+      </section>
+
+      <!-- 11 · Legibilidad -->
+      <section class="slide" data-title="Legibilidad">
+        <div class="head">
+          <p class="kicker">Legibilidad</p>
+          <h2>Medir la mejora con un índice validado para el castellano</h2>
+        </div>
+        <div class="body cols cols--wide-left">
+          <div class="card gauge">
+            <div class="gauge-figures">
+              <div>
+                <small>Original</small>
+                <b>38</b>
+                <em>Muy difícil</em>
+              </div>
+              <span class="chip chip--solid">+37 puntos</span>
+              <div class="after" style="text-align: end">
+                <small>Adaptación</small>
+                <b>75</b>
+                <em>Bastante fácil</em>
+              </div>
+            </div>
+            <div class="gauge-bar" aria-hidden="true">
+              <i class="before" style="inset-inline-start: 38%"></i>
+              <i class="after" style="inset-inline-start: 75%"></i>
+            </div>
+            <div class="gauge-scale"><span>Muy difícil</span><span>Muy fácil</span></div>
+            <p class="small">Documento de ejemplo de la instancia de demostración: admisión en escuelas infantiles.</p>
+          </div>
+          <div style="display: grid; gap: 18px">
+            <p class="formula">INFLESZ = 206,835 − 62,3 · sílabas/palabras − palabras/frases</p>
+            <div class="grades">
+              <div><b>&lt; 40</b><span>Muy difícil</span></div>
+              <div><b>40–55</b><span>Algo difícil</span></div>
+              <div><b>55–65</b><span>Normal</span></div>
+              <div><b>65–80</b><span>Bastante fácil</span></div>
+              <div><b>&gt; 80</b><span>Muy fácil</span></div>
+            </div>
+            <p class="small">Fórmula de Szigriszt-Pazos con la escala INFLESZ. Las sílabas se cuentan con reglas de
+              silabeo del castellano, con tests. Es un valor aproximado.</p>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Un número que entiende cualquiera: de 38 («muy difícil») a 75 («bastante fácil»).</p>
+          <p>Es un indicador, no un sello: un texto puede puntuar bien y seguir siendo confuso. Por eso está la
+            validación humana.</p>
+        </aside>
+      </section>
+
+      <!-- 12 · Validación y exportación -->
+      <section class="slide" data-title="Validación y exportación">
+        <div class="head">
+          <p class="kicker">Validación humana</p>
+          <h2>El borrador no se publica hasta que lo entiende el grupo destinatario</h2>
+        </div>
+        <div class="body cols cols--wide-left">
+          <div style="display: grid; gap: 22px">
+            <div class="states">
+              <span class="chip chip--amber">Borrador</span><span class="arrow">→</span>
+              <span class="chip chip--outline">En validación</span><span class="arrow">→</span>
+              <span class="chip">Validado</span><span class="arrow">→</span>
+              <span class="chip chip--solid">Publicado</span>
+            </div>
+            <ul class="list">
+              <li>En cada <strong>ronda</strong> se anota qué secciones <span class="violet">no se entendieron</span>.</li>
+              <li>Se corrigen y se vuelve a validar.</li>
+              <li>Queda registrado quién validó y cuándo.</li>
+            </ul>
+          </div>
+          <div style="display: grid; gap: 18px">
+            <h3>Exportación</h3>
+            <div class="formats">
+              <div><b>DOCX</b>para retocar</div>
+              <div><b>PDF</b>con la fuente incrustada</div>
+              <div><b>MD</b>para la web</div>
+              <div><b>TXT</b>texto plano</div>
+            </div>
+            <p class="small">Maquetación de la norma en DOCX y PDF, con Atkinson Hyperlegible, la fuente del Braille
+              Institute para personas con baja visión.</p>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Las sesiones de validación suelen hacerse con el texto impreso; por eso la exportación es tan importante.</p>
+        </aside>
+      </section>
+
+      <!-- 13 · Arquitectura -->
+      <section class="slide" data-title="Arquitectura">
+        <div class="head">
+          <p class="kicker">Arquitectura</p>
+          <h2>Clean Architecture: la lógica de lectura fácil no depende de la IA</h2>
+        </div>
+        <div class="body cols cols--wide-left">
+          <div class="arch">
+            <div class="arch-box">
+              <small>Tu servidor · Docker Compose</small>
+              <div class="arch-row">
+                <div class="node"><b>web</b><span>nginx + Angular</span></div>
+                <span class="connector">→</span>
+                <div class="node"><b>api</b><span>.NET 10 · Minimal APIs · cola</span></div>
+                <span class="connector">→</span>
+                <div class="node"><b>PostgreSQL</b><span>documentos</span></div>
+              </div>
+            </div>
+            <small class="small">La api llama a los modelos a través del puerto <code>ILlmProvider</code>:</small>
+            <div class="arch-row">
+              <div class="node node--llm"><b>Servidor de modelos propio</b><span>Ollama, llama-swap, vLLM…</span></div>
+              <div class="node node--dashed"><b>Nube (opcional)</b><span>Azure AI Foundry u otro</span></div>
+            </div>
+            <p class="small">Proveedores <code>OpenAICompatible</code> y <code>AzureFoundry</code>, con reintento,
+              <em>circuit breaker</em> y respaldo opcional.</p>
+          </div>
+          <div class="layers" aria-label="Capas: Api e Infrastructure dependen de Application, que depende de Domain">
+            <div class="l1">Api · Infrastructure<small>EF Core, LLM, PDF, exportación</small></div>
+            <div class="l2">Application<small>casos de uso y puertos</small></div>
+            <div class="l3">Domain</div>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Domain no conoce ni la base de datos ni los modelos. Los tests de arquitectura (NetArchTest) fallan si
+            alguien rompe la regla de dependencias.</p>
+          <p>Decisiones en los ADR: 0001 arquitectura, 0002 verificador de otra familia, 0003 proveedores
+            configurables.</p>
+        </aside>
+      </section>
+
+      <!-- 14 · Proveedores y privacidad -->
+      <section class="slide" data-title="Privacidad">
+        <div class="head">
+          <p class="kicker">Proveedores y privacidad</p>
+          <h2>Quien la despliega decide adónde van los documentos</h2>
+        </div>
+        <div class="body cols cols--3 stretch">
+          <div class="card card--accent">
+            <span class="chip">Por defecto</span>
+            <h3 style="margin-block-start: 12px">Solo local</h3>
+            <p><strong>Ningún documento sale de tu infraestructura.</strong> Si el servidor cae, la adaptación espera.</p>
+          </div>
+          <div class="card">
+            <h3>Local + respaldo</h3>
+            <p>Todo va a tu servidor. Solo si no responde, los documentos van a la nube mientras dure la caída.</p>
+          </div>
+          <div class="card">
+            <h3>Solo nube</h3>
+            <p>Todo se procesa en el proveedor elegido, con sus condiciones.</p>
+          </div>
+        </div>
+        <p class="note note--primary">
+          <strong>Open source y autoalojable:</strong> cada organización la instala, elige sus modelos y es
+          responsable de sus datos. La interfaz indica qué proveedor procesó cada documento.
+        </p>
+        <aside class="notes">
+          <p>El respaldo viene deshabilitado: la privacidad no depende de acordarse de quitarlo.</p>
+          <p>Si se activa, un circuit breaker y una comprobación periódica sin documentos deciden cuándo usarlo.</p>
+        </aside>
+      </section>
+
+      <!-- 15 · Seguridad -->
+      <section class="slide" data-title="Seguridad">
+        <div class="head">
+          <p class="kicker">Seguridad</p>
+          <h2>Diseñada con OWASP desde la primera historia</h2>
+        </div>
+        <div class="body cols cols--3">
+          <div class="card">
+            <h3>OWASP Top 10 para LLM</h3>
+            <ul class="list small">
+              <li>El texto va entre delimitadores y se trata como dato.</li>
+              <li>El modelo no tiene herramientas.</li>
+              <li>Respuesta validada con un esquema JSON y siempre escapada.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>OWASP API Top 10</h3>
+            <ul class="list small">
+              <li>Cada persona ve solo sus documentos: uno ajeno da 404.</li>
+              <li>Límites de peticiones y de tamaño.</li>
+              <li>Antibots opcional (Turnstile).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>OWASP Top 10</h3>
+            <ul class="list small">
+              <li>Cookie segura y configuración validada al arrancar.</li>
+              <li>Contenedores sin root y de solo lectura.</li>
+              <li>Ningún log con contenido de documentos.</li>
+            </ul>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>El riesgo propio de este proyecto es la inyección de instrucciones dentro del documento. Por eso el modelo
+            no puede hacer nada más que devolver JSON, y ese JSON se valida.</p>
+          <p>Detalle por categoría en docs/seguridad.md.</p>
+        </aside>
+      </section>
+
+      <!-- 16 · Evaluación -->
+      <section class="slide" data-title="Evaluación">
+        <div class="head">
+          <p class="kicker">Evaluación de modelos</p>
+          <h2>Elegir el modelo con datos, no con intuición</h2>
+        </div>
+        <div class="body cols cols--wide-right">
+          <div class="card">
+            <h3>Qué se mide</h3>
+            <ul class="list">
+              <li>Pautas cumplidas y Δ INFLESZ.</li>
+              <li>Datos clave conservados.</li>
+              <li>Detección de cambios en <strong>textos trampa</strong>.</li>
+              <li>Similitud con una adaptación profesional.</li>
+              <li>Tokens, tiempo y coste.</li>
+            </ul>
+          </div>
+          <div style="display: grid; gap: 18px">
+            <p>Una herramienta de consola (<code>evals/</code>) usa los mismos casos de uso que la aplicación y compara
+              perfiles de modelos: propios y en la nube.</p>
+            <p class="note"><strong>Criterio eliminatorio:</strong> un modelo que cambie o pierda un dato clave sin
+              aviso queda descartado.</p>
+            <p class="small">La CI ejecuta una evaluación simulada en cada PR. Los resultados con modelos reales están
+              en el README.</p>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Comentar aquí los resultados de la evaluación con modelos reales: qué modelo adapta mejor y si el
+            verificador detectó los cambios de los textos trampa.</p>
+        </aside>
+      </section>
+
+      <!-- 17 · Cómo se ha construido -->
+      <section class="slide" data-title="Cómo se ha construido">
+        <div class="head">
+          <p class="kicker">Forma de trabajo</p>
+          <h2>Desarrollo guiado por especificaciones, con agentes de IA</h2>
+        </div>
+        <div class="body" style="display: grid; gap: 24px; align-content: start">
+          <div class="figures">
+            <div><b>23</b><span>historias de usuario con criterios de aceptación</span></div>
+            <div><b>+40</b><span>pull requests revisadas y fusionadas</span></div>
+            <div><b>+900</b><span>tests de .NET, más Vitest y Playwright</span></div>
+            <div><b>12</b><span>días de desarrollo, por las tardes y los fines de semana</span></div>
+          </div>
+          <div class="cols cols--2">
+            <ul class="list">
+              <li>Documento de diseño → historias → <strong>agentes en la nube</strong> que abren una PR por historia.</li>
+              <li><code>AGENTS.md</code>, <em>skills</em> y revisores automáticos de seguridad, arquitectura y lectura fácil.</li>
+            </ul>
+            <ul class="list">
+              <li>CI estricta: compilación sin avisos, formato, tests, accesibilidad (axe), vulnerabilidades, secretos y licencias.</li>
+              <li>Nada se fusiona sin probarlo una persona.</li>
+            </ul>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>La IA también ha construido la herramienta, pero con las mismas reglas que pide el proyecto: especificación
+            clara, tests y revisión humana.</p>
+        </aside>
+      </section>
+
+      <!-- 18 · Stack -->
+      <section class="slide" data-title="Stack tecnológico">
+        <div class="head">
+          <p class="kicker">Stack tecnológico</p>
+          <h2>Todo open source y con licencias permisivas</h2>
+        </div>
+        <div class="body stack">
+          <div class="card"><h3>Backend</h3><p>.NET 10, ASP.NET Core Minimal APIs, FluentValidation, Identity</p></div>
+          <div class="card"><h3>Frontend</h3><p>Angular 22 con <em>signals</em>, Angular Material, WCAG 2.2 AA</p></div>
+          <div class="card"><h3>Datos</h3><p>PostgreSQL 18 con EF Core</p></div>
+          <div class="card"><h3>IA</h3><p>Microsoft.Extensions.AI, APIs compatibles con OpenAI, Azure AI Foundry, Polly</p></div>
+          <div class="card"><h3>Documentos</h3><p>PdfPig, Open XML SDK, PDFsharp + MigraDoc</p></div>
+          <div class="card"><h3>Operación</h3><p>Docker Compose, GitHub Actions, Serilog, Sentry, Prometheus</p></div>
+        </div>
+        <p class="small">Licencia Apache 2.0. La CI rechaza cualquier dependencia con licencia copyleft o desconocida.</p>
+        <aside class="notes">
+          <p>Un detalle: PDFsharp pasó a AGPL en la versión 6.5. La CI de licencias lo detectaría si alguien lo
+            actualizara.</p>
+        </aside>
+      </section>
+
+      <!-- 19 · Módulos del máster -->
+      <section class="slide" data-title="Módulos del máster">
+        <div class="head">
+          <p class="kicker">Lo aprendido en el máster</p>
+          <h2>Un proyecto que recorre todos los módulos</h2>
+        </div>
+        <div class="body cols cols--2" style="gap: 22px 40px">
+          <div style="display: grid; gap: 10px"><h3>Ingeniería y arquitectura</h3><p class="tags"><span class="chip">Requisitos</span><span class="chip">Spec Driven Development</span><span class="chip">Clean Architecture</span><span class="chip">ADR</span><span class="chip">Puertos y adaptadores</span></p></div>
+          <div style="display: grid; gap: 10px"><h3>Fundamentos de IA</h3><p class="tags"><span class="chip">Prompting</span><span class="chip">Salida estructurada</span><span class="chip">Evaluación de modelos</span><span class="chip">IA responsable</span></p></div>
+          <div style="display: grid; gap: 10px"><h3>Calidad</h3><p class="tags"><span class="chip">Testing</span><span class="chip">Observabilidad</span><span class="chip">Accesibilidad</span><span class="chip">Usabilidad</span></p></div>
+          <div style="display: grid; gap: 10px"><h3>Infraestructura</h3><p class="tags"><span class="chip">Docker</span><span class="chip">CI/CD</span><span class="chip">Cloud</span><span class="chip">LLMOps</span></p></div>
+          <div style="display: grid; gap: 10px"><h3>Seguridad</h3><p class="tags"><span class="chip">OWASP Top 10</span><span class="chip">OWASP LLM Top 10</span><span class="chip">RGPD</span></p></div>
+          <div style="display: grid; gap: 10px"><h3>Flujo con IA</h3><p class="tags"><span class="chip">Desarrollo asistido con agentes</span></p></div>
+        </div>
+        <aside class="notes">
+          <p>No es una demo de un solo concepto: es una aplicación completa que se puede instalar y operar.</p>
+        </aside>
+      </section>
+
+      <!-- 20 · Futuro -->
+      <section class="slide" data-title="Próximos pasos">
+        <div class="head">
+          <p class="kicker">Evolución</p>
+          <h2>Próximos pasos</h2>
+        </div>
+        <div class="body cols cols--2">
+          <ul class="list">
+            <li><strong>OCR</strong> de PDFs escaneados con un modelo de visión.</li>
+            <li><strong>Pictogramas ARASAAC</strong> junto a las ideas clave.</li>
+            <li><strong>Personas validadoras con cuenta propia</strong> y grupos de validación.</li>
+          </ul>
+          <ul class="list">
+            <li><strong>Plantillas por organización</strong> y glosarios compartidos.</li>
+            <li><strong>Extensión de navegador</strong> para adaptar páginas web.</li>
+            <li>Colaborar con <strong>entidades especializadas</strong> en lectura fácil.</li>
+          </ul>
+        </div>
+        <aside class="notes">
+          <p>El siguiente paso con más impacto es probarlo con una entidad que ya haga adaptaciones y medir cuánto
+            tiempo ahorra.</p>
+        </aside>
+      </section>
+
+      <!-- 21 · Cierre -->
+      <section class="slide slide--ink" data-title="Gracias">
+        <div class="cover">
+          <p class="kicker">Gracias</p>
+          <p class="claim">La IA prepara el borrador;<br /><span class="mark">las personas lo validan.</span></p>
+          <div class="links">
+            <p><span>Aplicación</span> <a href="https://lecturafacil.davidmartincasas.com">lecturafacil.davidmartincasas.com</a></p>
+            <p><span>Código</span> <a href="https://github.com/DavidMartinCasas/lectura-facil-ia">github.com/DavidMartinCasas/lectura-facil-ia</a></p>
+            <p><span>Licencia</span> Apache 2.0</p>
+          </div>
+          <div class="meta">
+            <span>David Martín Casas</span>
+            <span>Máster en Desarrollo con IA · BigSchool</span>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Cerrar con la frase del proyecto e invitar a probar la instancia de demostración con el usuario de
+            prueba.</p>
+        </aside>
+      </section>
+    </main>
+
+    <section class="notes-panel" id="notes-panel" aria-labelledby="notes-title" hidden>
+      <h2 id="notes-title">Notas</h2>
+      <div id="notes-body"></div>
+    </section>
+
+    <nav class="controls" id="controls" aria-label="Controles de la presentación">
+      <button type="button" id="previous" aria-label="Diapositiva anterior">←</button>
+      <button type="button" id="next" aria-label="Diapositiva siguiente">→</button>
+      <button type="button" id="notes-toggle" aria-pressed="false" aria-label="Notas (N)">✎</button>
+      <button type="button" id="fullscreen" aria-label="Pantalla completa (F)">⛶</button>
+    </nav>
+
+    <script src="slides.js"></script>
+  </body>
+</html>

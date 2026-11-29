@@ -106,6 +106,7 @@ se distribuyen con la aplicación.
 | Fuente | Licencia | Dónde |
 |---|---|---|
 | [Atkinson Hyperlegible](https://github.com/googlefonts/atkinson-hyperlegible) (Braille Institute), regular y negrita | SIL Open Font License 1.1 | `src/LecturaFacil.Infrastructure/Export/Fonts/`, con su `OFL.txt`. Se incrusta en los PDF exportados |
+| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) y [Source Serif 4](https://github.com/adobe-fonts/source-serif) (variables, alfabeto latino) | SIL Open Font License 1.1 | [`docs/slides/fonts/`](slides/fonts), con sus licencias. Las mismas que sirve la aplicación desde `@fontsource-variable`; las usa la [presentación del TFM](slides/README.md) |
 
 La **SIL OFL 1.1** permite usar, incrustar y redistribuir la fuente, también dentro de software con otra licencia y con
 fines comerciales, siempre que se incluya su licencia y no se venda la fuente sola. No afecta a la licencia Apache 2.0

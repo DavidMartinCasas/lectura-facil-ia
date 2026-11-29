@@ -45,7 +45,7 @@ Capturas de la instancia de demostración con textos de ejemplo.
 |---|---|
 | **Instancia de demostración** | <https://lecturafacil.davidmartincasas.com> |
 | **Usuario de prueba** | `test@lecturafacilia.com`. La contraseña se entrega en el formulario del TFM; nunca está en el repositorio |
-| **Slides** | _Pendiente: URL pública de las slides._ |
+| **Slides** | <https://davidmartincasas.github.io/lectura-facil-ia/>, con el código en [`docs/slides/`](docs/slides/README.md) y una [copia en PDF](docs/slides/presentacion-lectura-facil-ia.pdf) |
 | **Vídeo** | _Pendiente: URL del vídeo de la demo._ |
 
 La instancia de demostración es solo **un ejemplo** de despliegue: usa documentos de prueba y no debe recibir datos
@@ -479,6 +479,7 @@ lectura-facil-ia/
 | [Evaluación](evals/README.md) | Cómo evaluar modelos y preparar el dataset |
 | [Ejemplos de exportación](docs/ejemplos/US-14/README.md) | Un texto exportado en DOCX, PDF, Markdown y texto |
 | [Backlog](docs/backlog/README.md) | Historias de usuario y plan del sprint |
+| [Presentación del TFM](docs/slides/README.md) | Las diapositivas en HTML, cómo presentarlas y cómo se publican en GitHub Pages |
 | [`AGENTS.md`](AGENTS.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) | Reglas del proyecto, cómo contribuir y cómo informar de vulnerabilidades |
 
 ## Licencia
