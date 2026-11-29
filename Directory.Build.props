@@ -8,4 +8,12 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
+
+  <!-- Licencia del proyecto (US-20): ver LICENSE y NOTICE. -->
+  <PropertyGroup>
+    <Authors>David Martín Casas</Authors>
+    <Copyright>Copyright 2026 David Martín Casas</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/DavidMartinCasas/lectura-facil-ia</PackageProjectUrl>
+  </PropertyGroup>
 </Project>
