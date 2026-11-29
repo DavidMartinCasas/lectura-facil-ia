@@ -61,37 +61,44 @@ en `localhost`.
 ### Arquitectura del ejemplo
 
 Es la instancia del TFM: un VPS en la UE con Docker, sin ningún puerto abierto a internet. La entrada llega por un
-túnel de Cloudflare y un proxy inverso (Nginx Proxy Manager) que ya sirve otras aplicaciones; los modelos están en un
-servidor propio al que el VPS llega por Tailscale.
+túnel de Cloudflare y un **proxy público** (nginx con la configuración en ficheros, sin panel) que solo ve las
+aplicaciones publicadas. Los paneles de administración del servidor (en el ejemplo, Nginx Proxy Manager y Portainer)
+están en otra red y solo se llega a ellos por Tailscale. Los modelos están en un servidor propio al que el VPS llega
+por Tailscale.
 
 ```mermaid
 flowchart LR
     user["Usuario"] --> cf["Cloudflare<br/>HTTPS · WAF"]
     cf -- "túnel (conexión saliente)" --> cfd
+    admin["Tus dispositivos"] -- "Tailscale" --> panels
 
     subgraph vps["VPS · Docker"]
-        cfd["cloudflared"] -- "red proxy" --> npm["Nginx Proxy Manager"]
-        npm -- "red lf-public" --> web["web (nginx)"]
+        cfd["cloudflared"] -- "red edge" --> pp["proxy público<br/>(nginx)"]
+        pp -- "red lf-public" --> web["web (nginx)"]
         web --> api["api"]
         api --> pg[("postgres")]
         mig["migrate"] --> pg
+        panels["paneles de administración<br/>(su propia red)"]
     end
 
     api -- "Tailscale (WireGuard)<br/>solo el puerto de los modelos" --> llm["Servidor de modelos<br/>(llama-swap)"]
     api -. "respaldo opcional" .-> cloud["Proveedor en la nube"]
 ```
 
-- **Ningún puerto publicado:** `docker-compose.prod.yml` quita el de la web. Solo el proxy la alcanza, por la red
-  `lf-public`, que comparte con ella y con nada más: la API y PostgreSQL siguen en sus redes internas.
-- **Una red solo para esta aplicación.** Si el proxy tiene otros servicios en su red (por ejemplo, un panel de
-  administración), la web no los ve.
+- **Ningún puerto publicado:** `docker-compose.prod.yml` quita el de la web. Solo el proxy público la alcanza, por la
+  red `lf-public`, que comparte con ella y con nada más: la API y PostgreSQL siguen en sus redes internas.
+- **Lo público y lo privado no comparten nada.** `cloudflared` solo ve al proxy público (red `edge`), y el proxy
+  público solo ve las aplicaciones publicadas. Si una aplicación publicada se viera comprometida, desde su contenedor
+  no llegaría a los paneles, que dan control sobre el servidor (Portainer, por ejemplo, monta el socket de Docker:
+  equivale a root).
 - **Cloudflare descifra el tráfico.** Termina el TLS, así que ve los textos que se suben. Para una demostración con
   documentos de prueba es aceptable; si vas a tratar datos personales, valora un proxy con TLS propio (por ejemplo,
   Caddy con Let's Encrypt) y revisa el encargo de tratamiento.
 
-Puedes cambiar cualquier pieza: Caddy o Traefik en lugar de Nginx Proxy Manager, el puerto 443 abierto en lugar del
-túnel, o una red privada en lugar de Tailscale. Lo que hace falta es que el proxy llegue a la web por `lf-public`, en
-`http://lectura-facil-web:8080`.
+Puedes cambiar cualquier pieza: Caddy o Traefik (con la configuración en ficheros, sin el socket de Docker) en lugar
+de nginx, el puerto 443 abierto en lugar del túnel, o una red privada en lugar de Tailscale. También puedes usar como
+proxy público un Nginx Proxy Manager que ya tengas (paso 3, opción B), sabiendo lo que implica. Lo que hace falta es
+que el proxy llegue a la web por `lf-public`, en `http://lectura-facil-web:8080`.
 
 ### 1. Preparar el servidor
 
@@ -128,6 +135,51 @@ En un VPS recién instalado (los comandos son de Debian; adáptalos a tu distrib
    Comprueba que entras por SSH a la IP de Tailscale **antes** de quitar el acceso público. Si tu proveedor tiene un
    firewall de red (como el Edge Network Firewall de OVHcloud), deniega en él todo lo entrante salvo lo que necesiten
    Tailscale y las respuestas.
+7. **Docker se salta UFW en los puertos publicados.** UFW no filtra un puerto publicado por Docker (`ports:`), ni
+   siquiera si lo publicas solo en la IP de Tailscale (`<ip-tailscale-del-vps>:<puerto>:<puerto>`, lo habitual para
+   los paneles de administración): Docker reenvía la conexión al contenedor antes de que la vea UFW. Desde internet no
+   importa, porque esa IP solo se alcanza por Tailscale, pero **cualquier contenedor del servidor sí llega a ella**.
+   Para que a esa IP solo se entre por Tailscale, añade una regla en `DOCKER-USER`, la cadena que Docker reserva para
+   reglas propias y que evalúa antes que las suyas:
+   ```bash
+   sudo iptables -I DOCKER-USER -m conntrack --ctdir ORIGINAL --ctorigdst <ip-tailscale-del-vps> ! -i tailscale0 \
+     -m comment --comment "solo Tailscale llega a la IP de Tailscale" -j DROP
+   ```
+   Descarta las conexiones nuevas hacia esa IP que no entran por `tailscale0`; las respuestas no se tocan. No afecta a
+   lo que escucha el propio host, como SSH, que ya filtra UFW. La regla se pierde al reiniciar: para que vuelva cada
+   vez que arranca Docker, guárdala en un script (sustituye `<ip-tailscale-del-vps>`) y lánzalo con un servicio de
+   systemd:
+   ```bash
+   sudo tee /usr/local/sbin/docker-user-rules >/dev/null <<'EOF'
+   #!/bin/sh
+   # Reglas propias en DOCKER-USER. Idempotente: no duplica la regla.
+   set -eu
+   regla() {
+       iptables "$1" DOCKER-USER ! -i tailscale0 -m conntrack --ctdir ORIGINAL --ctorigdst <ip-tailscale-del-vps> \
+           -m comment --comment "solo Tailscale llega a la IP de Tailscale" -j DROP
+   }
+   regla -C 2>/dev/null || regla -I
+   EOF
+   sudo chmod 755 /usr/local/sbin/docker-user-rules
+   sudo tee /etc/systemd/system/docker-user-rules.service >/dev/null <<'EOF'
+   [Unit]
+   Description=Reglas propias de DOCKER-USER
+   After=docker.service
+   PartOf=docker.service
+
+   [Service]
+   Type=oneshot
+   RemainAfterExit=yes
+   ExecStart=/usr/local/sbin/docker-user-rules
+
+   [Install]
+   WantedBy=docker.service
+   EOF
+   sudo systemctl daemon-reload && sudo systemctl enable --now docker-user-rules.service
+   sudo iptables -S DOCKER-USER    # una sola regla DROP
+   ```
+   Si `sudo iptables -S DOCKER-USER` responde que la cadena no existe, Docker está usando otro cortafuegos (por
+   ejemplo, nftables directamente) y la regla equivalente hay que ponerla allí. La comprobación está en el paso 6.
 
 ### 2. Tailscale: el servidor solo llega a los modelos
 
@@ -167,7 +219,91 @@ En el servidor de modelos, protege la API con una clave y, si puedes, deja pasar
 
 ### 3. Proxy inverso y túnel
 
-Si ya tienes un proxy y un túnel para otras aplicaciones, solo hay que darles acceso a la web.
+Hay dos formas. La **A** separa lo público de lo privado y es la del ejemplo. La **B** reutiliza un proxy con panel
+que ya tengas (por ejemplo, Nginx Proxy Manager): se monta antes, pero deja la web en la misma red que ese panel.
+
+#### Opción A: proxy público propio (recomendada)
+
+Un nginx sin panel, con la configuración en ficheros, entre `cloudflared` y las aplicaciones publicadas. `cloudflared`
+solo lo ve a él, él solo ve las aplicaciones, y los paneles quedan en su propia red, por Tailscale.
+
+1. **Las redes:**
+   ```bash
+   docker network create edge        # cloudflared y el proxy público
+   docker network create lf-public   # el proxy público y la web
+   ```
+2. **El proxy público,** por ejemplo en `/opt/docker/public-proxy/compose.yaml`. La misma imagen que la web, sin
+   puertos publicados, en solo lectura y sin privilegios:
+   ```yaml
+   services:
+     public-proxy:
+       image: nginxinc/nginx-unprivileged:<versión>-alpine
+       container_name: public-proxy
+       restart: unless-stopped
+       read_only: true
+       tmpfs:
+         - /tmp
+       cap_drop: [ALL]
+       security_opt: [no-new-privileges:true]
+       mem_limit: 128m
+       volumes:
+         - ./conf.d:/etc/nginx/conf.d:ro
+       networks:        # sin "ports": solo lo alcanza cloudflared
+         - edge
+         - lf-public
+   networks:
+     edge:
+       external: true
+     lf-public:
+       external: true
+   ```
+   Y `conf.d/default.conf`, común a todas las aplicaciones que publiques: una petición con un `Host` que no esté en la
+   lista se cierra sin respuesta (`444`), así que nada llega a una aplicación por error.
+   ```nginx
+   server_tokens off;
+   # DNS interno de Docker: resuelve en cada petición, así nginx arranca aunque una aplicación esté parada.
+   resolver 127.0.0.11 valid=10s ipv6=off;
+
+   server {
+       listen 8080 default_server;
+       return 444;
+   }
+   ```
+   `docker compose up -d` y `docker exec public-proxy nginx -t`.
+3. **`cloudflared`, solo en la red `edge`** y con una versión fijada (no `latest`). Si aún no tienes túnel, créalo en
+   Cloudflare Zero Trust (*Networks → Tunnels*) y guarda su token en un `.env` con permisos `600`:
+   ```yaml
+   services:
+     cloudflared:
+       image: cloudflare/cloudflared:<versión>
+       command: tunnel --no-autoupdate run
+       environment:
+         TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+       networks:
+         - edge
+       read_only: true
+       cap_drop: [ALL]
+       security_opt: [no-new-privileges:true]
+       restart: unless-stopped
+   networks:
+     edge:
+       external: true
+   ```
+   Si ya tenías `cloudflared` en la red de otro proxy, conéctalo antes a `edge` sin reiniciarlo
+   (`docker network connect edge cloudflared`), cambia las rutas del túnel (paso 5) y solo después quítale la red
+   antigua: así no se corta lo que ya publicas.
+4. **Los paneles** (Nginx Proxy Manager, Portainer…) se quedan en su propia red, publicados solo en la IP de Tailscale
+   del servidor y con la regla de `DOCKER-USER` del paso 1. Ni `cloudflared` ni el proxy público deben estar en esa
+   red.
+
+#### Opción B: un proxy con panel que ya tengas
+
+Si ya usas Nginx Proxy Manager con `cloudflared` para otras aplicaciones, basta con darle acceso a la web.
+
+> **Lo que implica:** la web queda en una red con el proxy, y el panel de Nginx Proxy Manager (puerto 81) escucha en
+> todas sus redes. Si la web, o cualquier aplicación en la red del proxy, se viera comprometida, llegaría al panel sin
+> pasar por Cloudflare ni por Tailscale: solo la frenaría el login. Con el panel se pueden desviar subdominios o
+> publicar otros paneles. Usa contraseñas largas y únicas, y aplica igualmente la regla de `DOCKER-USER` del paso 1.
 
 1. **La red compartida:**
    ```bash
@@ -245,6 +381,44 @@ Para no repetir los `-f`, puedes definir en tu shell
 
 ### 5. Publicar el subdominio
 
+#### Con el proxy público (opción A)
+
+1. **Un fichero por aplicación** en `conf.d/`, por ejemplo `conf.d/lectura-facil.conf`:
+   ```nginx
+   server {
+       listen 8080;
+       server_name <subdominio>;   # el mismo nombre que la ruta del túnel, sin https:// ni barra
+
+       # Lo mismo que admite el nginx de la web en /api/: PDF de hasta LIMITS__MAXFILESIZEBYTES (5 MB por defecto)
+       # más el formulario. nginx admite 1 MB por defecto: sin esto, los PDF más grandes fallan con 413.
+       client_max_body_size 6m;
+       client_body_buffer_size 6m;
+
+       location / {
+           set $upstream http://lectura-facil-web:8080;
+           proxy_pass $upstream;
+           proxy_http_version 1.1;
+           proxy_set_header Connection "";
+           proxy_set_header Host $host;
+           # Añade, no reemplaza: la web toma de aquí la IP real del cliente (set_real_ip_from + real_ip_recursive).
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto https;
+           # El nginx de la web corta el progreso (SSE) a los 660 s; aquí se espera algo más.
+           proxy_read_timeout 700s;
+       }
+   }
+   ```
+   Recarga sin cortar lo que ya esté publicado:
+   `docker exec public-proxy nginx -t && docker exec public-proxy nginx -s reload`. El búfer del progreso no hay que
+   tocarlo: la API envía `X-Accel-Buffering: no` y el nginx de la web la deja pasar. Si subes
+   `LIMITS__MAXFILESIZEBYTES`, sube también `client_max_body_size` aquí y en `src/LecturaFacil.Web/nginx.conf`.
+2. **Cloudflare Zero Trust** → el túnel → *Published application routes* → *Add*:
+   - `<subdominio>` → `http://public-proxy:8080`, sin cambiar la cabecera `Host`: si la cambias, el proxy responde
+     `444`.
+   - No uses rutas comodín (`*.dominio`): publica solo este subdominio.
+
+#### Con Nginx Proxy Manager (opción B)
+
 1. **Nginx Proxy Manager** → *Proxy Hosts* → *Add*:
    - *Domain*: `<subdominio>` (por ejemplo, `lectura-facil.<tu-dominio>`).
    - *Scheme* `http`, *Forward Hostname* `lectura-facil-web`, *Port* `8080`.
@@ -256,8 +430,11 @@ Para no repetir los `-f`, puedes definir en tu shell
 2. **Cloudflare Zero Trust** → el túnel → *Published application routes* → *Add*:
    - `<subdominio>` → `http://nginx-proxy-manager:80`, sin cambiar la cabecera `Host`.
    - No uses rutas comodín (`*.dominio`): publica solo este subdominio.
-3. Opcional: en Cloudflare, una regla de límite de peticiones para `/api/` y, si activas Turnstile
-   (`TURNSTILE__*`), el widget con el subdominio.
+
+#### En las dos opciones
+
+Opcional: en Cloudflare, una regla de límite de peticiones para `/api/` y, si activas Turnstile (`TURNSTILE__*`), el
+widget con el subdominio.
 
 ### 6. Comprobaciones
 
@@ -282,6 +459,9 @@ Después, en el navegador: inicia sesión, adapta un documento corto y comprueba
 | VPS | `nc -vz -w 5 <ip-tailscale-de-otro-equipo> 22` (y otros puertos de tu red) | Falla |
 | VPS | `docker compose -f deploy/docker-compose.yml exec -T postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB> -tAc "select rolsuper from pg_roles where rolname = '<POSTGRES_APP_USER>'"` | `f` |
 | VPS | `docker compose -f deploy/docker-compose.yml exec -T web wget -qO- -T 5 http://postgres:5432` | Falla: la web no ve la base |
+| VPS | `docker compose -f deploy/docker-compose.yml exec -T web wget -qO- -T 5 http://<ip-tailscale-del-vps>:<puerto-de-un-panel>` | Falla (`timed out`): la regla de `DOCKER-USER` (paso 1) impide llegar a los paneles por la IP de Tailscale |
+| VPS (opción A) | `docker compose -f deploy/docker-compose.yml exec -T web wget -qO- -T 5 http://<nombre-del-contenedor-del-panel>:<puerto>` | Falla (`bad address`): la web no comparte red con los paneles |
+| VPS (opción A) | `docker exec public-proxy wget -qO- -T 5 --header "Host: otro.ejemplo" http://127.0.0.1:8080/` | Falla sin respuesta: un `Host` no publicado recibe `444` |
 
 ### 7. Copias de seguridad
 
@@ -620,6 +800,10 @@ tests/deploy/test-deploy.sh
 | Síntoma | Causa probable |
 |---|---|
 | Nginx Proxy Manager devuelve 502 | No está en la red `lf-public`, o el nombre no es `lectura-facil-web` (`WEB_HOSTNAME`). |
+| El proxy público cierra la conexión sin responder (Cloudflare muestra un error 502) | Es el `444`: el `server_name` no coincide con el nombre de la ruta del túnel, o la ruta cambia la cabecera `Host`. |
+| El proxy público devuelve 502 | La web está parada, o el proxy o la web no están en `lf-public`. Si `cloudflared` no llega al proxy, revisa que los dos estén en `edge`. |
+| Subir un PDF falla con 413 | El proxy de delante admite menos que la web: falta `client_max_body_size 6m` (opción A del paso 5). |
+| Un contenedor llega a un panel por la IP de Tailscale del servidor | Falta la regla de `DOCKER-USER` (paso 1), o no se ha vuelto a poner tras reiniciar: `sudo iptables -S DOCKER-USER` y `systemctl status docker-user-rules`. |
 | `migrate` termina con error de autenticación | Las contraseñas de `deploy/.env` no son las del volumen: los roles se crean una sola vez. |
 | La API no arranca y el log nombra una opción | Falta o no es válida en `deploy/.env` (el log dice cuál, nunca su valor). |
 | El progreso no avanza hasta el final | El proxy guarda la respuesta en su búfer: comprueba que no reescribe `X-Accel-Buffering`. |
