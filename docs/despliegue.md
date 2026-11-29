@@ -50,6 +50,9 @@ docker compose -f deploy/docker-compose.yml up -d --build
 curl http://localhost:8080/health   # {"status":"Healthy"}
 ```
 
+No necesita ninguna cuenta en la nube: con Ollama en la misma máquina basta (pasos en la
+[instalación rápida del README](../README.md#instalación-rápida-con-docker-y-ollama)).
+
 La web queda en `http://localhost:8080`, solo en `127.0.0.1` (cambia el puerto con `WEB_PORT`). Para que otras
 personas entren, ponla detrás de un proxy con HTTPS, como en la opción siguiente: la cookie de sesión exige HTTPS salvo
 en `localhost`.

@@ -18,6 +18,11 @@ indent_size = 4
 indent_size = 2
 
 [*.cs]
+# Licencia (US-20): todo fichero propio empieza por "// SPDX-License-Identifier: Apache-2.0". IDE0073 lo exige al
+# compilar (EnforceCodeStyleInBuild + TreatWarningsAsErrors) y .github/scripts/check-spdx.sh, en el resto de formatos.
+file_header_template = SPDX-License-Identifier: Apache-2.0
+dotnet_diagnostic.IDE0073.severity = warning
+
 # Namespaces y usings
 csharp_style_namespace_declarations = file_scoped:error
 dotnet_sort_system_directives_first = true
