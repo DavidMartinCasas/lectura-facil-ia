@@ -43,8 +43,8 @@ Capturas de la instancia de demostración con textos de ejemplo.
 
 | | |
 |---|---|
-| **Instancia de demostración** | _Pendiente: la añade la persona responsable._ |
-| **Usuario de prueba** | _Pendiente: correo del usuario de prueba._ La contraseña se entrega en el formulario del TFM; nunca está en el repositorio |
+| **Instancia de demostración** | <https://lecturafacil.davidmartincasas.com> |
+| **Usuario de prueba** | `test@lecturafacilia.com`. La contraseña se entrega en el formulario del TFM; nunca está en el repositorio |
 | **Slides** | _Pendiente: URL pública de las slides._ |
 | **Vídeo** | _Pendiente: URL del vídeo de la demo._ |
 
