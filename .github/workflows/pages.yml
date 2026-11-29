@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publica la presentación del TFM (docs/slides/) en GitHub Pages cuando cambia en main. Es HTML estático: no se
+# compila nada. La raíz del sitio redirige a la presentación.
+# Requisito único: en Settings → Pages, "Source: GitHub Actions" (docs/slides/README.md).
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/slides/**'
+      - 'docs/capturas/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+# Sin permisos por defecto: cada job pide solo los suyos.
+permissions: {}
+
+# Una publicación cada vez; si llega otra, la que está en marcha termina.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Preparar el sitio
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # La presentación enlaza las capturas con ../capturas/, igual que en el repositorio.
+      - name: Montar el sitio
+        run: |
+          mkdir -p _site/slides _site/capturas
+          cp -r docs/slides/. _site/slides/
+          cp docs/capturas/*.png _site/capturas/
+          cat > _site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="es">
+            <meta charset="utf-8" />
+            <title>Lectura Fácil IA · Presentación del TFM</title>
+            <meta http-equiv="refresh" content="0; url=slides/" />
+            <p><a href="slides/">Ir a la presentación del TFM</a></p>
+          </html>
+          EOF
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: Publicar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}slides/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
