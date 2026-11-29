@@ -22,9 +22,9 @@ public sealed class OpenAICompatibleProvider(
     {
         ArgumentNullException.ThrowIfNull(options);
         var clientOptions = ClientOptions(new Uri(options.Endpoint.TrimEnd('/')), httpClient, limits);
-        if (options.DisableThinking)
+        if (RequestBodyFieldsPolicy.For(options) is { } bodyFields)
         {
-            clientOptions.AddPolicy(new DisableThinkingPolicy(), PipelinePosition.PerCall);
+            clientOptions.AddPolicy(bodyFields, PipelinePosition.PerCall);
         }
 
         return new OpenAIClient(new ApiKeyCredential(options.ApiKey), clientOptions);

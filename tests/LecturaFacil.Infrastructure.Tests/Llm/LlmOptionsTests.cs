@@ -52,6 +52,54 @@ public sealed class LlmOptionsTests
     }
 
     [Fact]
+    public void ReasoningEffort_ByDefault_IsEmpty()
+    {
+        new LlmProviderOptions().ReasoningEffort.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("minimal")]
+    [InlineData("low")]
+    [InlineData("medium")]
+    [InlineData("high")]
+    [InlineData("None")]
+    public void Validate_WhenReasoningEffortIsAKnownLevel_IsValid(string level)
+    {
+        var options = ValidOptions();
+        options.Primary.ReasoningEffort = level;
+
+        OptionsValidation.Validate(options).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("max")]
+    [InlineData("off")]
+    [InlineData(" none")]
+    [InlineData("none\",\"x\":\"y")]
+    public void Validate_WhenReasoningEffortIsUnknown_ReportsIt(string level)
+    {
+        var options = ValidOptions();
+        options.Primary.ReasoningEffort = level;
+
+        OptionsValidation.Validate(options).ShouldContain(error => error.Contains("Llm:Primary:ReasoningEffort", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(LlmProviderType.OpenAICompatible, false)]
+    [InlineData(LlmProviderType.AzureFoundry, true)]
+    public void Validate_WhenReasoningEffortIsSet_IsOnlyAllowedWithOpenAICompatible(LlmProviderType type, bool expectError)
+    {
+        var options = ValidOptions();
+        options.Primary.Type = type;
+        options.Primary.ReasoningEffort = "none";
+
+        OptionsValidation.Validate(options)
+            .Any(error => error.Contains("Llm:Primary:ReasoningEffort", StringComparison.Ordinal))
+            .ShouldBe(expectError);
+    }
+
+    [Fact]
     public void Fallback_ByDefault_IsDisabled()
     {
         new LlmOptions().Fallback.Enabled.ShouldBeFalse();
