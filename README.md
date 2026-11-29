@@ -46,7 +46,7 @@ Capturas de la instancia de demostración con textos de ejemplo.
 | **Instancia de demostración** | <https://lecturafacil.davidmartincasas.com> |
 | **Usuario de prueba** | `test@lecturafacilia.com`. La contraseña se entrega en el formulario del TFM; nunca está en el repositorio |
 | **Slides** | <https://davidmartincasas.github.io/lectura-facil-ia/>, con el código en [`docs/slides/`](docs/slides/README.md) y una [copia en PDF](docs/slides/presentacion-lectura-facil-ia.pdf) |
-| **Vídeo** | _Pendiente: URL del vídeo de la demo._ |
+| **Vídeo** | <https://youtu.be/O1yD-85Rdq8>, demo de la aplicación en YouTube |
 
 La instancia de demostración es solo **un ejemplo** de despliegue: usa documentos de prueba y no debe recibir datos
 personales.
