@@ -13,7 +13,13 @@ clave** (plazos, importes, requisitos).
 
 Proyecto Final del Máster en Desarrollo con IA de BigSchool (noviembre de 2026).
 
-![Vista lado a lado: texto original con los fragmentos que incumplen pautas, adaptación, datos clave, pautas y legibilidad](docs/capturas/US-13-escritorio.png)
+![Revisión de un documento publicado: legibilidad INFLESZ, estado de la validación, texto original con los fragmentos que incumplen pautas, adaptación por secciones y panel de pautas](docs/capturas/revision-escritorio.png)
+
+| Inicio | Nuevo documento | Revisión en el móvil |
+|---|---|---|
+| ![Portada con el ejemplo de texto original y los tres pasos](docs/capturas/inicio.png) | ![Formulario para pegar un texto o subir un PDF](docs/capturas/nuevo-documento.png) | ![Revisión en el móvil: legibilidad, estado de validación y exportación](docs/capturas/revision-movil.png) |
+
+Capturas de la instancia de demostración con textos de ejemplo.
 
 ## Contenido
 
@@ -37,8 +43,8 @@ Proyecto Final del Máster en Desarrollo con IA de BigSchool (noviembre de 2026)
 
 | | |
 |---|---|
-| **Instancia de demostración** | _Pendiente: la añade la persona responsable._ |
-| **Usuario de prueba** | _Pendiente: correo del usuario de prueba._ La contraseña se entrega en el formulario del TFM; nunca está en el repositorio |
+| **Instancia de demostración** | <https://lecturafacil.davidmartincasas.com> |
+| **Usuario de prueba** | `test@lecturafacilia.com`. La contraseña se entrega en el formulario del TFM; nunca está en el repositorio |
 | **Slides** | _Pendiente: URL pública de las slides._ |
 | **Vídeo** | _Pendiente: URL del vídeo de la demo._ |
 
@@ -233,7 +239,7 @@ El doble guion bajo separa niveles y no importan las mayúsculas: `LLM__PRIMARY_
 | `LLM__PRIMARY__ADAPTERMODEL` | Sí | — | Modelo o despliegue que adapta el texto. |
 | `LLM__PRIMARY__VERIFIERMODEL` | Sí | — | Modelo o despliegue que verifica el significado (de otra familia que el adaptador). |
 | `LLM__PRIMARY__TEMPERATURE` | No | `0` | Temperatura de las respuestas (0 – 2). Súbela solo si tu modelo no admite 0. |
-| `LLM__PRIMARY__DISABLETHINKING` | No | `false` | Pide al modelo que no razone antes de responder (`chat_template_kwargs.enable_thinking=false`). Solo con `OpenAICompatible`; actívalo con modelos híbridos como Qwen3 o Gemma 4 en llama.cpp, llama-swap o vLLM. |
+| `LLM__PRIMARY__DISABLETHINKING` | No | `false` | Pide al modelo que no razone antes de responder (`chat_template_kwargs.enable_thinking=false`). Solo con `OpenAICompatible`; actívalo con modelos híbridos como Qwen3 o Gemma 4 en llama.cpp, llama-swap o vLLM ([detalle](#modelos-que-razonan-antes-de-responder-disablethinking)). |
 | `LLM__FALLBACK__ENABLED` | No | `false` | Habilita el proveedor de respaldo. Si es `false`, ningún documento sale del principal. |
 | `LLM__FALLBACK__*` | Solo si está habilitado | — | Las mismas opciones que `LLM__PRIMARY__*` (la clave 🔒). |
 | `LLM__RESILIENCE__*` | No | ver `.env.example` | Reintento, *circuit breaker* y comprobación periódica de los proveedores. |
@@ -300,8 +306,20 @@ LLM__PRIMARY__VERIFIERMODEL=<otro modelo, de otra familia>
 LLM__PRIMARY__DISABLETHINKING=true   # si los modelos razonan (Qwen3, Gemma 4…)
 ```
 
-Si el log dice `LLM output does not match its schema` con tantos tokens de salida como el máximo pedido (64 en
-`/dev/llm/ping`), el modelo está razonando antes de responder: activa `DISABLETHINKING`.
+### Modelos que razonan antes de responder (`DISABLETHINKING`)
+
+Los modelos híbridos (Qwen3, Gemma 4…) pueden «pensar» antes de dar la respuesta. Ese razonamiento gasta tokens de
+salida: la respuesta JSON llega cortada, no cumple el esquema y la adaptación falla. Además, cada documento tarda más.
+
+- **Síntoma:** el log dice `LLM output does not match its schema` y los tokens de salida coinciden con el máximo pedido
+  (`LIMITS__MAXOUTPUTTOKENS`, o 64 en `/dev/llm/ping`).
+- **Solución:** `LLM__PRIMARY__DISABLETHINKING=true` (y `LLM__FALLBACK__DISABLETHINKING` si el respaldo también razona).
+  Cada petición lleva entonces `"chat_template_kwargs": {"enable_thinking": false}`, que entienden llama.cpp,
+  llama-swap y vLLM con las plantillas de esos modelos.
+- Solo vale con `OpenAICompatible`. Si tu servidor no admite ese campo, puede ignorarlo: elige entonces un modelo sin
+  razonamiento (como los de la [instalación rápida](#instalación-rápida-con-docker-y-ollama)) o la variante «instruct»
+  del modelo.
+- Déjalo en `false` (por defecto) con modelos que no razonan: no cambia nada.
 
 **Azure AI Foundry** (aquí como respaldo; crea antes un despliegue por rol):
 
@@ -405,9 +423,20 @@ Detalle por categoría en [`docs/seguridad.md`](docs/seguridad.md). Para informa
 
 ## Evaluación de modelos
 
-[`evals/`](evals/README.md) mide qué modelo adapta mejor y si el verificador detecta los cambios peligrosos, con los
-mismos casos de uso que la aplicación. La CI ejecuta una simulación sin modelos (`--dry-run`); con modelos reales, el
-informe queda en `evals/resultados/<fecha>/informe.md`.
+[`evals/`](evals/README.md) es una herramienta de consola que mide qué modelo adapta mejor y si el verificador
+detecta los cambios peligrosos, con los mismos casos de uso que la aplicación (sin base de datos):
+
+```bash
+# Simulación sin modelos ni claves (la que ejecuta la CI en cada PR)
+dotnet run --project evals/LecturaFacil.Evals -- --dry-run
+
+# Modelos reales: perfiles de evals/modelos.json; las URLs y claves llegan por variables de entorno (EVALS_*)
+dotnet run --project evals/LecturaFacil.Evals -- --models gemma,qwen,azure-mini
+```
+
+Mide pautas cumplidas, Δ INFLESZ, datos clave conservados, similitud con una adaptación profesional, tokens, tiempo y
+coste. Con perfiles de pago, muestra antes una cota del gasto y pide confirmación. El informe queda en
+`evals/resultados/<fecha>/informe.md`. Perfiles, dataset y métricas: [`evals/README.md`](evals/README.md).
 
 | Modelo adaptador | Pautas | Δ INFLESZ | Datos conservados | Similitud | tok/s |
 |---|---|---|---|---|---|
