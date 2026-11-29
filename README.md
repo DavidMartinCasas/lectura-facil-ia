@@ -228,7 +228,7 @@ El doble guion bajo separa niveles y no importan las mayúsculas: `LLM__PRIMARY_
 
 | Variable | Obligatoria | Por defecto | Descripción |
 |---|---|---|---|
-| `DATABASE__CONNECTIONSTRING` 🔒 | Sí | — | Cadena de conexión de PostgreSQL; debe indicar `Host`. En Docker la pone `docker-compose.yml`. |
+| `DATABASE__CONNECTIONSTRING` 🔒 | Sí | — | Cadena de conexión de PostgreSQL; debe indicar `Host`. En Docker la pone `docker-compose.yml`. El cifrado GSSAPI (Kerberos) queda desactivado salvo que la cadena fije `GSS Encryption Mode`. |
 | `DATABASE__NAME`, `DATABASE__USERNAME` | No | — | Base de datos y usuario, aparte de la cadena (se escapan solos). |
 | `DATABASE__PASSWORD` 🔒 | No | — | Contraseña, aparte de la cadena. |
 | `DATABASE__APPLYMIGRATIONSONSTARTUP` | No | `false` | Aplica las migraciones al arrancar. |
@@ -239,7 +239,8 @@ El doble guion bajo separa niveles y no importan las mayúsculas: `LLM__PRIMARY_
 | `LLM__PRIMARY__ADAPTERMODEL` | Sí | — | Modelo o despliegue que adapta el texto. |
 | `LLM__PRIMARY__VERIFIERMODEL` | Sí | — | Modelo o despliegue que verifica el significado (de otra familia que el adaptador). |
 | `LLM__PRIMARY__TEMPERATURE` | No | `0` | Temperatura de las respuestas (0 – 2). Súbela solo si tu modelo no admite 0. |
-| `LLM__PRIMARY__DISABLETHINKING` | No | `false` | Pide al modelo que no razone antes de responder (`chat_template_kwargs.enable_thinking=false`). Solo con `OpenAICompatible`; actívalo con modelos híbridos como Qwen3 o Gemma 4 en llama.cpp, llama-swap o vLLM ([detalle](#modelos-que-razonan-antes-de-responder-disablethinking)). |
+| `LLM__PRIMARY__DISABLETHINKING` | No | `false` | Pide al modelo que no razone antes de responder (`chat_template_kwargs.enable_thinking=false`). Solo con `OpenAICompatible`; actívalo con modelos híbridos como Qwen3 o Gemma 4 en llama.cpp, llama-swap o vLLM ([detalle](#modelos-que-razonan-antes-de-responder-disablethinking-y-reasoningeffort)). |
+| `LLM__PRIMARY__REASONINGEFFORT` | No | vacío | Envía `reasoning_effort` con ese nivel (`none`, `minimal`, `low`, `medium` o `high`). Solo con `OpenAICompatible`; úsalo con `none` en servicios que rechazan `DISABLETHINKING` ([detalle](#modelos-que-razonan-antes-de-responder-disablethinking-y-reasoningeffort)). |
 | `LLM__FALLBACK__ENABLED` | No | `false` | Habilita el proveedor de respaldo. Si es `false`, ningún documento sale del principal. |
 | `LLM__FALLBACK__*` | Solo si está habilitado | — | Las mismas opciones que `LLM__PRIMARY__*` (la clave 🔒). |
 | `LLM__RESILIENCE__*` | No | ver `.env.example` | Reintento, *circuit breaker* y comprobación periódica de los proveedores. |
@@ -306,20 +307,25 @@ LLM__PRIMARY__VERIFIERMODEL=<otro modelo, de otra familia>
 LLM__PRIMARY__DISABLETHINKING=true   # si los modelos razonan (Qwen3, Gemma 4…)
 ```
 
-### Modelos que razonan antes de responder (`DISABLETHINKING`)
+### Modelos que razonan antes de responder (`DISABLETHINKING` y `REASONINGEFFORT`)
 
 Los modelos híbridos (Qwen3, Gemma 4…) pueden «pensar» antes de dar la respuesta. Ese razonamiento gasta tokens de
 salida: la respuesta JSON llega cortada, no cumple el esquema y la adaptación falla. Además, cada documento tarda más.
 
 - **Síntoma:** el log dice `LLM output does not match its schema` y los tokens de salida coinciden con el máximo pedido
   (`LIMITS__MAXOUTPUTTOKENS`, o 64 en `/dev/llm/ping`).
-- **Solución:** `LLM__PRIMARY__DISABLETHINKING=true` (y `LLM__FALLBACK__DISABLETHINKING` si el respaldo también razona).
-  Cada petición lleva entonces `"chat_template_kwargs": {"enable_thinking": false}`, que entienden llama.cpp,
-  llama-swap y vLLM con las plantillas de esos modelos.
-- Solo vale con `OpenAICompatible`. Si tu servidor no admite ese campo, puede ignorarlo: elige entonces un modelo sin
-  razonamiento (como los de la [instalación rápida](#instalación-rápida-con-docker-y-ollama)) o la variante «instruct»
-  del modelo.
-- Déjalo en `false` (por defecto) con modelos que no razonan: no cambia nada.
+- **Solución en un servidor propio:** `LLM__PRIMARY__DISABLETHINKING=true` (y `LLM__FALLBACK__DISABLETHINKING` si el
+  respaldo también razona). Cada petición lleva entonces `"chat_template_kwargs": {"enable_thinking": false}`, que
+  entienden llama.cpp, llama-swap y vLLM con las plantillas de esos modelos.
+- **Solución en un servicio en la nube:** algunos servicios compatibles con OpenAI rechazan `chat_template_kwargs` con
+  un error 400 (en el log, `status: 400` y el proveedor «no disponible»). Usa entonces
+  `LLM__FALLBACK__REASONINGEFFORT=none` (o `LLM__PRIMARY__REASONINGEFFORT`): cada petición lleva
+  `"reasoning_effort": "none"`, el parámetro de la API de OpenAI. Comprueba antes con una petición de prueba qué
+  niveles admite el servicio.
+- Las dos opciones son independientes y solo valen con `OpenAICompatible`. Si el servidor ignora ambas, elige un
+  modelo sin razonamiento (como los de la [instalación rápida](#instalación-rápida-con-docker-y-ollama)) o la variante
+  «instruct» del modelo.
+- Déjalas sin configurar (por defecto) con modelos que no razonan: no cambian nada.
 
 **Azure AI Foundry** (aquí como respaldo; crea antes un despliegue por rol):
 
