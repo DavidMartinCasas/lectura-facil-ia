@@ -36,6 +36,26 @@ public sealed class DatabaseConnectionStringTests
         parsed.Password.ShouldBe("p");
     }
 
+    [Fact]
+    public void Build_ByDefault_DisablesGssEncryption()
+    {
+        var connectionString = DatabaseConnectionString.Build(BaseConnectionString, "db", "u", "p");
+
+        new NpgsqlConnectionStringBuilder(connectionString).GssEncryptionMode.ShouldBe(GssEncryptionMode.Disable);
+    }
+
+    [Theory]
+    [InlineData("Host=postgres;GSS Encryption Mode=Require")]
+    [InlineData("Host=postgres;GssEncryptionMode=Prefer")]
+    public void Build_WhenBaseSetsGssEncryptionMode_KeepsIt(string baseConnectionString)
+    {
+        var expected = new NpgsqlConnectionStringBuilder(baseConnectionString).GssEncryptionMode;
+
+        var connectionString = DatabaseConnectionString.Build(baseConnectionString, null, null, null);
+
+        new NpgsqlConnectionStringBuilder(connectionString).GssEncryptionMode.ShouldBe(expected);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

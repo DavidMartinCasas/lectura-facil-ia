@@ -34,6 +34,23 @@ public class LlmProviderOptions
     /// </summary>
     public bool DisableThinking { get; set; }
 
+    /// <summary>Niveles que admite <see cref="ReasoningEffort"/>, los de la API de OpenAI.</summary>
+    private static readonly string[] ReasoningEffortLevels = ["none", "minimal", "low", "medium", "high"];
+
+    /// <summary>
+    /// Envía <c>reasoning_effort</c> con este nivel en cada petición (por ejemplo, <c>none</c> para que no razone). Es la
+    /// vía de la API de OpenAI y de los servicios compatibles que rechazan <c>chat_template_kwargs</c> con un error 400.
+    /// Vacío por defecto: no se envía. Solo para <see cref="LlmProviderType.OpenAICompatible"/>.
+    /// </summary>
+    public string ReasoningEffort { get; set; } = string.Empty;
+
+    /// <summary>
+    /// El nivel de <see cref="ReasoningEffort"/> tal como se envía (sin distinguir mayúsculas al configurarlo), o null si
+    /// está vacío o no es un nivel conocido. Se envía siempre el valor de la lista, nunca el texto configurado.
+    /// </summary>
+    internal string? ReasoningEffortLevel => Array.Find(
+        ReasoningEffortLevels, level => string.Equals(level, ReasoningEffort, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Valida el proveedor. Los mensajes nombran la opción, nunca su valor.</summary>
     internal IEnumerable<ValidationResult> Validate(string path)
     {
@@ -62,6 +79,19 @@ public class LlmProviderOptions
         if (DisableThinking && Type == LlmProviderType.AzureFoundry)
         {
             yield return Error(path, nameof(DisableThinking), "solo se admite con OpenAICompatible.");
+        }
+
+        if (!string.IsNullOrEmpty(ReasoningEffort))
+        {
+            if (ReasoningEffortLevel is null)
+            {
+                yield return Error(path, nameof(ReasoningEffort),
+                    $"debe ser {string.Join(", ", ReasoningEffortLevels[..^1])} o {ReasoningEffortLevels[^1]}.");
+            }
+            else if (Type == LlmProviderType.AzureFoundry)
+            {
+                yield return Error(path, nameof(ReasoningEffort), "solo se admite con OpenAICompatible.");
+            }
         }
 
         if (Temperature is < 0 or > MaxTemperature || double.IsNaN(Temperature))

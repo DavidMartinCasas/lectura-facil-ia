@@ -92,6 +92,43 @@ public sealed class OpenAICompatibleProviderTests
     }
 
     [Theory]
+    [InlineData("none", "none")]
+    [InlineData("Low", "low")]
+    public async Task Complete_WhenReasoningEffortIsSet_SendsItInLowercase(string configured, string expected)
+    {
+        var handler = FakeHttpMessageHandler.ReturningCompletion("""{"ok":true}""");
+
+        await CompleteAsync(handler, Request(LlmRole.Adapter), reasoningEffort: configured);
+
+        var body = handler.Requests.ShouldHaveSingleItem().Json;
+        body.GetProperty("reasoning_effort").GetString().ShouldBe(expected);
+        body.GetProperty("response_format").GetProperty("type").GetString().ShouldBe("json_schema");
+        body.TryGetProperty("chat_template_kwargs", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Complete_ByDefault_DoesNotSendReasoningEffort()
+    {
+        var handler = FakeHttpMessageHandler.ReturningCompletion("""{"ok":true}""");
+
+        await CompleteAsync(handler, Request(LlmRole.Adapter));
+
+        handler.Requests.ShouldHaveSingleItem().Json.TryGetProperty("reasoning_effort", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Complete_WithThinkingDisabledAndReasoningEffort_SendsBoth()
+    {
+        var handler = FakeHttpMessageHandler.ReturningCompletion("""{"ok":true}""");
+
+        await CompleteAsync(handler, Request(LlmRole.Adapter), disableThinking: true, reasoningEffort: "none");
+
+        var body = handler.Requests.ShouldHaveSingleItem().Json;
+        body.GetProperty("chat_template_kwargs").GetProperty("enable_thinking").GetBoolean().ShouldBeFalse();
+        body.GetProperty("reasoning_effort").GetString().ShouldBe("none");
+    }
+
+    [Theory]
     [InlineData(200, 200)]
     [InlineData(5_000, 1_000)]
     public async Task Complete_NeverAsksForMoreTokensThanTheLimit(int requested, int expected)
@@ -248,6 +285,7 @@ public sealed class OpenAICompatibleProviderTests
         string endpoint = Endpoint,
         double temperature = 0,
         bool disableThinking = false,
+        string reasoningEffort = "",
         LimitsOptions? limits = null,
         TimeSpan? timeoutOverride = null,
         CancellationToken? cancellationToken = null)
@@ -255,6 +293,7 @@ public sealed class OpenAICompatibleProviderTests
         var options = LlmTestOptions.Provider(LlmProviderType.OpenAICompatible, endpoint);
         options.Temperature = temperature;
         options.DisableThinking = disableThinking;
+        options.ReasoningEffort = reasoningEffort;
         using var httpClient = new HttpClient(handler) { Timeout = timeoutOverride ?? Timeout.InfiniteTimeSpan };
         var provider = new OpenAICompatibleProvider(options, httpClient, limits ?? Limits, NullLogger.Instance);
         return await provider.CompleteStructuredAsync<PingReply>(request, cancellationToken ?? TestContext.Current.CancellationToken);
