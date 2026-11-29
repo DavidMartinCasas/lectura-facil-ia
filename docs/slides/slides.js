@@ -129,6 +129,9 @@
   document.addEventListener('pointerdown', (event) => {
     startX = event.pointerType === 'touch' ? event.clientX : null;
   });
+  document.addEventListener('pointercancel', () => {
+    startX = null;
+  });
   document.addEventListener('pointerup', (event) => {
     if (startX === null) {
       return;

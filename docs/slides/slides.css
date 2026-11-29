@@ -144,9 +144,12 @@ a {
   transform: none;
 }
 
+/* El gesto horizontal es para cambiar de diapositiva: sin esto, el navegador móvil se queda el deslizamiento y manda
+   pointercancel en lugar de pointerup. Se mantiene el zoom con dos dedos. */
 .deck {
   position: fixed;
   inset: 0;
+  touch-action: pan-y pinch-zoom;
 }
 
 .slide {
