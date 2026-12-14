@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Contexto de build: esta carpeta.
 
-FROM node:26.13.1-alpine3.23 AS build
+FROM node:26.14.0-alpine3.23 AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci

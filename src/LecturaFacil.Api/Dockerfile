@@ -2,7 +2,7 @@
 # Contexto de build: raíz del repositorio.
 # docker build -f src/LecturaFacil.Api/Dockerfile .
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble AS build
 WORKDIR /repo
 
 # Restauración en una capa propia para aprovechar la caché.
@@ -20,7 +20,7 @@ COPY src/LecturaFacil.Api/ src/LecturaFacil.Api/
 RUN dotnet publish src/LecturaFacil.Api/LecturaFacil.Api.csproj -c Release -o /app --no-restore
 
 # Imagen mínima sin shell ni gestor de paquetes; "extra" incluye ICU para el tratamiento de texto en español.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra AS runtime
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID
